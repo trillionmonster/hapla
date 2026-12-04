@@ -14,6 +14,7 @@ import { registerCommonHandlers, SpawnSessionOptions, SpawnSessionResult } from 
 import { registerCloudFileHandlers } from '../modules/common/registerCloudFileHandlers';
 import { browseMachineDirectory } from '../modules/common/browseMachineDirectory';
 import { createCodexUpdater, type CodexUpdateController } from '../codex/codexUpdater';
+import { createCodexQuotaController } from '../codex/codexQuota';
 import { encodeBase64, decodeBase64, encrypt, decrypt } from './encryption';
 import { backoff } from '@/utils/time';
 import { RpcHandlerManager } from './rpc/RpcHandlerManager';
@@ -210,6 +211,9 @@ export class ApiMachineClient {
         });
 
         const updater = () => this.codexUpdater ??= createCodexUpdater(() => this.refreshCliCapabilities(true));
+        const quota = createCodexQuotaController();
+        this.rpcHandlerManager.registerHandler('codex-quota-read', (params: { force?: boolean } | undefined) => quota.read(params?.force === true));
+        this.rpcHandlerManager.registerHandler('codex-quota-reset', (params: unknown) => quota.reset(params));
         this.rpcHandlerManager.registerHandler('codex-update-status', () => {
             try { return { success: true, status: updater().getStatus() }; }
             catch { return { success: false, error: '无法读取 Codex 更新状态，请检查机器的数据目录权限后重试。' }; }

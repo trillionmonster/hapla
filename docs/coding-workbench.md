@@ -70,8 +70,8 @@ pull request or automatically retry an uncertain publish operation.
 
 ## Checkpoints and restore
 
-Before each Hapla-submitted main Codex turn, the worker saves a native conversation
-fork (or records a fresh empty thread) and captures a file checkpoint,
+In a Git repository, before each Hapla-submitted main Codex turn, the worker saves
+a native conversation fork (or records a fresh empty thread) and captures a file checkpoint,
 then finalizes it after completion, interruption, or failure. Steering remains
 part of the current turn. Codex turns started independently by the provider are
 not assigned a fabricated pre-turn snapshot. **Save checkpoint** captures an idle
@@ -108,7 +108,11 @@ Checkpoint capture also works before a repository's first commit. It records an
 unborn HEAD without creating a branch commit or changing staged files. Creating
 the first commit changes that boundary, so restoring an earlier checkpoint is
 rejected by the same HEAD check. A repository without Git metadata still cannot
-provide Git checkpoints.
+provide Git checkpoints. Ordinary folders support conversations and file operations
+without Git. Automatic checkpoints are skipped silently there; initializing a
+repository enables them on the next turn. Explicit Git and manual checkpoint
+actions still report that a repository is required, and failures in an existing
+repository remain visible.
 When continuing a session with saved permissions, Hapla passes that policy to
 the native resume request explicitly; native defaults must not replace it.
 Claude sessions support the Git review and delivery actions; coordinated

@@ -13,8 +13,10 @@ send messages, access private credentials, or consume provider quota.
 | `first-question.mts` | First-prompt paste and file selection, failed upload retention, retry into the same session, a real Codex image answer, phone newline and IME confirmation |
 | `session-state.mts` | Fresh-device execution settings, concurrent field sync, branch isolation, durable queue edits, failed POST retention and same-ID retry with real Codex/local Responses |
 | `session-state-native.mts` | Native model/effort default reset and branch model retention using the local Responses fixture |
+| `non-git-workspace.mts` | Ordinary-folder native file reads/writes without checkpoint warnings, automatic capture after Git initialization in the same thread, and visible real Git errors; local Responses fixture |
 | `git-workbench-loading.mts` | Real Git reads over encrypted RPC, legacy-session daemon fallback, unsupported workers, non-repositories, independent history loading, read timeout and draft-preserving retry; no model requests |
 | `session-navigation.mts` | Session-list return after direct links, reloads, conversation switches and workbench visits; isolated synthetic account, no agent requests |
+| `codex-quota.mts` | Settings quota, minute refresh, forced refresh, confirmation/cancel/reset/refetch, failures and executor isolation over real encrypted worker RPC and a synthetic native protocol fixture; no provider quota |
 | `session-cache-smoke.mjs` | Synthetic browser fixture using the actual sync/store/reducer code |
 | `session-cache-production-smoke.mjs` | Production UI/cache behavior with an explicitly prepared test account |
 | `reasoning-summary-production-smoke.mjs` | Real reasoning-output UI acceptance |
@@ -194,7 +196,32 @@ selected handlers delay or fail to exercise the UI. Its timeout case waits for
 the actual client deadline. It records screenshots, actions, and video without
 personal account credentials or model requests.
 
+## Codex quota settings
+
+Run `codex-quota.mts` inside the verified `dev-hapla` CLI container against its
+current Web and Server. It creates a synthetic Hapla account and executor, uses
+the production encrypted RPC handlers, and supplies a deterministic native
+Codex protocol fixture. It needs no provider login and consumes no real resets.
+Set isolated `HAPLA_HOME_DIR` and `CODEX_HOME` directories, as well as
+`HAPLA_ACCEPTANCE_STACK=dev-hapla`, `HAPLA_SERVER_URL=http://server:3005`,
+`HAPLA_ACCEPTANCE_WEB_URL=http://web:8080`, `PROFILE=desktop` (then `android`
+and `iphone`), and a separate ignored `HAPLA_ACCEPTANCE_OUTPUT` for each profile.
+Run:
+
+```bash
+node_modules/.bin/tsx --tsconfig packages/hapla-cli/tsconfig.json scripts/acceptance/codex-quota.mts
+```
+
+The desktop case waits for an actual one-minute refresh; all profiles save
+operation logs, screenshots and video.
+
 ## Conversation state regressions
+
+`non-git-workspace.mts` uses the same isolated environment described below, with
+Chromium and the current CLI build. It creates an ordinary workspace, sends real
+native read/write turns through the browser, initializes Git explicitly between
+turns, and checks that repository errors still appear. It records screenshots,
+video and a result under `HAPLA_ACCEPTANCE_OUTPUT`.
 
 Run `session-state.mts` and `session-state-native.mts` inside the verified
 `dev-hapla` CLI container after builds have completed. Do not run a CLI build or

@@ -7,6 +7,7 @@ export * from './fileDelivery';
 export * from './localNetwork';
 export * from './directoryBrowser';
 export * from './codexUpdate';
+export * from './codexQuota';
 export * from './codexInteraction';
 export * from './preview';
 // Git validators are a separate public entry point; browsers only need their types.

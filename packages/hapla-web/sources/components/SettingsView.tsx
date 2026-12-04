@@ -168,6 +168,7 @@ export const SettingsView = React.memo(function SettingsView() {
 
             {/* Features */}
             <ItemGroup title={t('settings.features')}>
+                <Item title="Codex 额度" subtitle="剩余额度、重置时间与重置机会" icon={<Ionicons name="speedometer-outline" size={29} color={theme.colors.textLink} />} onPress={() => router.push('/settings/codex-usage')} />
                 <Item
                     title={t('settings.account')}
                     subtitle={t('settings.accountSubtitle')}

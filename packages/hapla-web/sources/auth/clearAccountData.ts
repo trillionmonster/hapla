@@ -14,6 +14,11 @@ import { clearManagedDownloads } from '@/utils/downloadManager';
 
 /** Quiesce the old account before a full reload disposes its sync engine. */
 export function releaseAccountMemory(): void {
+    if (typeof sessionStorage !== 'undefined') {
+        try {
+            for (const key of Object.keys(sessionStorage)) if (key.startsWith('hapla:codex-reset:')) sessionStorage.removeItem(key);
+        } catch { /* session storage is optional */ }
+    }
     clearManagedDownloads();
     apiSocket.disconnect();
     sync.stopQuestionBackfill();

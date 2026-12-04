@@ -19,6 +19,7 @@ it.each([true, false])('captures automatic and manual native checkpoints in an u
             rpcHandlerManager: { registerHandler: (key: string, handler: any) => handlers.set(key, handler) },
         } as any, isBusy: () => false, branch: () => 'original', setBranch: () => {} });
         const point = await controller.begin('first turn');
+        if (!point) throw new Error('Expected a Git checkpoint');
         expect(point.emptyThread).toBe(fresh); expect(point.nativeRestoreThreadId).toBe(fresh ? undefined : 'saved-native-1');
         await writeFile(join(root, 'f'), 'after'); await controller.finish(point.id, 'turn', 'complete');
         const manual = await handlers.get('git-checkpoint-create')!();
@@ -26,6 +27,38 @@ it.each([true, false])('captures automatic and manual native checkpoints in an u
         const diff = await handlers.get('git-workbench')!({ operation: 'diff', source: 'turn', checkpointId: point.id });
         expect(diff.text).toContain('-before'); expect(diff.text).toContain('+after');
         await expect(git(root, ['rev-parse', '--verify', 'HEAD'])).rejects.toThrow();
+    } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+it('skips automatic checkpoints in ordinary folders, while enabling capture after git init', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'hapla-native-non-git-'));
+    try {
+        await writeFile(join(root, 'notes.txt'), 'ordinary workspace\n');
+        const handlers = new Map<string, (value?: any) => Promise<any>>(); let forks = 0;
+        const client = { isFreshThread: false, threadId: 'original', requestRaw: async () => {
+            forks++; return { thread: { id: 'saved-native-' + forks } };
+        } };
+        const controller = installCodexCheckpoints({ root, client: client as any, session: { sessionId: 'sid', getMetadata: () => ({ conversationRootSessionId: 'sid' }),
+            rpcHandlerManager: { registerHandler: (key: string, handler: any) => handlers.set(key, handler) },
+        } as any, isBusy: () => false, branch: () => 'original', setBranch: () => {} });
+        expect(await controller.begin('first ordinary turn')).toBeNull();
+        expect(await controller.begin('next ordinary turn')).toBeNull();
+        await expect(handlers.get('git-checkpoint-create')!()).rejects.toThrow('not a git repository');
+        expect(forks).toBe(0);
+        expect(await readFile(join(root, 'notes.txt'), 'utf8')).toBe('ordinary workspace\n');
+        await expect(readFile(join(root, '.git', 'HEAD'))).rejects.toMatchObject({ code: 'ENOENT' });
+
+        await git(root, ['init', '-b', 'main']);
+        const point = await controller.begin('first Git turn');
+        if (!point) throw new Error('Expected capture after git init');
+        expect(point.nativeRestoreThreadId).toBe('saved-native-1');
+        await controller.finish(point.id, 'turn', 'complete');
+        expect((await new WorkspaceCheckpoints(root, 'sid').list())[0].status).toBe('complete');
+
+        // A real Git failure must still reach the caller's checkpoint warning.
+        await writeFile(join(root, '.git', 'config'), '[invalid config');
+        await expect(controller.begin('broken repository')).rejects.toThrow('bad config');
+        expect(forks).toBe(1);
     } finally { await rm(root, { recursive: true, force: true }); }
 });
 

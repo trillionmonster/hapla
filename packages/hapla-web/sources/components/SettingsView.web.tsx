@@ -34,6 +34,7 @@ export const SettingsView = React.memo(function SettingsView() {
             ) : null}
             <ItemGroup title="Workspace">
                 <Item title="Account" subtitle="Profile, security and sign out" icon={<Ionicons name="person-circle-outline" size={27} color={theme.colors.textLink} />} onPress={() => router.push('/settings/account')} />
+                <Item title="Codex 额度" subtitle="剩余额度、重置时间与重置机会" icon={<Ionicons name="speedometer-outline" size={27} color={theme.colors.textLink} />} onPress={() => router.push('/settings/codex-usage')} />
                 <Item title="Appearance" subtitle="Theme, font size and code presentation" icon={<Ionicons name="color-palette-outline" size={27} color={theme.colors.textLink} />} onPress={() => router.push('/settings/appearance')} />
                 <Item title="New session defaults" subtitle="Agent, real model, output level, and permission mode" icon={<Ionicons name="options-outline" size={27} color={theme.colors.textLink} />} onPress={() => router.push('/settings/defaults')} />
                 <Item title="CLI Skills" subtitle="Create and manage Codex and Claude skills" icon={<Ionicons name="extension-puzzle-outline" size={27} color={theme.colors.textLink} />} onPress={() => router.push('/settings/skills')} />

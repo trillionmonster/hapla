@@ -1,5 +1,23 @@
 # Web interaction features
 
+## Codex account quota
+
+Open **Settings → Codex 额度** and select an executor to inspect its current
+ChatGPT login, remaining quota percentages, reset timestamps, credit balance
+when provided, and available earned resets. Quota belongs to the executor's
+Codex login and is shared by that account's sessions. Times use the browser's
+local timezone. Unsupported, signed-out, offline and failed reads are explicit;
+retained data is marked stale rather than presented as a fresh result.
+
+While visible, this screen refreshes every minute and at a reported reset time.
+Machine reads share a one-minute cache and in-flight request; manual refresh
+bypasses the cache. Leaving the screen or backgrounding it stops polling.
+Reset requires a confirmation naming the executor/account and the opportunity
+it will consume. The worker checks the account again before submitting Codex's
+idempotent reset request, then fetches the actual updated quota. Unacknowledged
+requests retain their operation ID for retry, including page reloads in the same
+tab; logout clears these pending records. No agent conversation is started.
+
 ## Returning to the session list
 
 The conversation header returns to the session list, including after a reload,

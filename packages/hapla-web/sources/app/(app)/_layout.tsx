@@ -35,6 +35,7 @@ export default function AppLayout() {
             <Stack.Screen name="machine/[id]" options={{ headerShown: true, headerTitle: 'Machine' }} />
             <Stack.Screen name="settings/index" options={{ headerShown: true, headerTitle: 'Settings' }} />
             <Stack.Screen name="settings/account" options={{ headerTitle: 'Account' }} />
+            <Stack.Screen name="settings/codex-usage" options={{ headerTitle: 'Codex 额度' }} />
             <Stack.Screen name="settings/appearance" options={{ headerTitle: 'Appearance' }} />
             <Stack.Screen name="settings/defaults" options={{ headerTitle: 'New session defaults' }} />
             <Stack.Screen name="settings/skills" options={{ headerTitle: 'CLI Skills' }} />

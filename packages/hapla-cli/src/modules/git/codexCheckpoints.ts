@@ -20,7 +20,14 @@ export function installCodexCheckpoints(options: {
     let restored = () => {};
     const capture = async (label: string, boundary: { forkMessageId?: string; forkMessageCreatedAt?: number } = {}, manual = false) => {
         if (restoring) throw new Error('Workspace restore is in progress.');
-        await checkpoints.head();
+        try {
+            await checkpoints.head();
+        } catch (error) {
+            // Git checkpoints are optional for ordinary folders. Recheck each
+            // turn so initializing a repository later enables capture naturally.
+            if (!manual && error instanceof Error && /^git failed: fatal: not a git repository\b/i.test(error.message)) return null;
+            throw error;
+        }
         const emptyThread = client.isFreshThread;
         // thread/read(includeTurns) is unavailable on some supported native versions.
         // Preserve a native pre-turn fork instead of guessing a history boundary.
