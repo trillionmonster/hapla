@@ -5,9 +5,9 @@
   <p>A self-hosted workspace for the coding agents, project files, and sessions on your own machines.</p>
 </div>
 
-**English** · [简体中文](docs/readme/README.zh-CN.md) · [Français](docs/readme/README.fr.md) · [Deutsch](docs/readme/README.de.md) · [Español](docs/readme/README.es.md) · [日本語](docs/readme/README.ja.md) · [한국어](docs/readme/README.ko.md) · [Русский](docs/readme/README.ru.md) · [العربية](docs/readme/README.ar.md) · [Português](docs/readme/README.pt.md)
+**English** · [简体中文](docs/readme/README.zh-CN.md)
 
-[Quick start](#quick-start) · [Normal and Coder mode](#normal-and-coder-mode) · [Session guide](#everyday-workflow) · [Media and downloads](#media-and-downloads) · [Worker isolation](#isolate-cli-workers) · [Architecture](#architecture)
+[Recent updates](#recent-updates) · [Quick start](#quick-start) · [Normal and Coder mode](#normal-and-coder-mode) · [Session guide](#everyday-workflow) · [Media and downloads](#media-and-downloads) · [Worker isolation](#isolate-cli-workers) · [Architecture](#architecture)
 
 Start coding on a workstation and pick up the same conversation on your phone.
 Inspect the commands your agent ran, browse project files, and play or download
@@ -17,6 +17,26 @@ Hapla synchronizes conversation history through a relay you can host yourself.
 ![Hapla in a desktop browser, with the project session list and a Codex conversation summarizing an invite regression test](docs/assets/normal-mode.webp)
 
 *Hapla running locally with an example project and synthetic conversation data.*
+
+## Recent updates
+
+- **Codex quota in Settings.** Select an executor to see remaining percentages,
+  reset times, any reported credit balance, and available earned resets. The
+  screen refreshes every minute, supports manual refresh, and requires
+  confirmation before consuming a reset.
+- **Ordinary folders work without Git.** Conversations and file operations skip
+  automatic checkpoints in non-repositories. Initializing Git enables capture
+  on the next turn in the same conversation.
+- **Clearer code review and checkpoints.** Review the latest commit from a clean
+  worktree, see loading failures with retry controls, and save checkpoints before
+  the first commit while preserving staged files.
+- **More reliable session continuation.** Resume the saved native conversation
+  with its branch, model, thinking depth, and permissions. Older running workers
+  explain when a continuation is needed to enable checkpoint capture.
+- **Shared settings and browser recovery.** Session preferences follow you
+  between browsers. Failed sends preserve drafts and retry identity, queued
+  messages stay on their original branch, and returning from Changes leads back
+  through the conversation to the session list.
 
 ## Quick start
 
@@ -153,6 +173,11 @@ from those the running agent actually uses.
 4. Reopen the same conversation when you want to continue. For reports or other
    outputs, Hapla also previews supported image, video, audio, and PDF files.
 
+Your workspace can be an ordinary folder. Conversations, file browsing, and
+agent file operations work without a Git repository, and Hapla does not
+initialize one automatically. Git is required for the Git review and checkpoint
+actions described below.
+
 To try a task on a fresh Docker worker, clone a public repository into its workspace.
 Then choose `/workspace/hapla` in **New session** and ask *“What starts the relay
 and Web UI? Show me the commands and the health check.”*
@@ -173,8 +198,8 @@ Stage files, commit, push a branch, and inspect draft GitHub pull requests and c
 Codex checkpoints can restore files and conversation together inside an exclusive
 worktree. The workbench supports light and dark themes, a compact phone layout,
 and large diffs with access to the complete raw patch.
-The session directory must be a Git repository and its worker needs an updated
-Hapla CLI. Loading failures show their cause and a retry action.
+Git review and checkpoint actions require an existing Git repository and an
+updated Hapla CLI on its worker. Loading failures show their cause and a retry action.
 Automatic and manual checkpoints also work before the repository's first commit,
 preserving its uncommitted files and staged baseline.
 A clean worktree links directly to the latest commit. Preserved older session
@@ -211,6 +236,22 @@ comes from a paired machine, and you can override the defaults for a session.
 
 ![New session defaults with Codex selected and settings for model, thinking depth, response speed, and permissions](docs/assets/new-session-defaults.webp)
 
+### Check Codex quota and reset times
+
+Open **Settings → Codex 额度** and select the executor whose Codex login you want
+to inspect. The screen shows remaining quota percentages, reset times in your
+browser's timezone, any credit balance reported by Codex, and available earned
+resets. These values belong to that executor's Codex account and are shared by
+its sessions. A ChatGPT login and a Codex version supporting quota queries are
+required; unavailable data and connection failures are shown explicitly.
+
+While the screen is visible, it refreshes every minute and at a reported reset
+time. **Refresh** bypasses the one-minute cache. Failed refreshes mark retained
+values as stale. Consuming an earned reset requires a confirmation identifying
+the executor, account, and reset opportunity; cancelling consumes nothing.
+Retries reuse the operation ID to prevent duplicate consumption, and Hapla reads
+the updated quota after a reset. [Quota details](docs/web-interaction-features.md#codex-account-quota)
+
 ### Update the CLI
 
 - **Codex used by Hapla.** Open **Machines → your machine → Codex CLI** and select
@@ -240,6 +281,12 @@ leaves the worker running. Use **Sleep** to release the agent process while keep
 its history. Opening a sleeping conversation asks the original online worker to
 resume the saved Codex thread or Claude Code session. If the worker is offline,
 the history remains readable. Start the worker again to resume.
+
+Continuation retains the saved branch, model, thinking depth, and permissions;
+Hapla passes the saved permission policy to the native agent explicitly. Updating
+the daemon preserves running session processes on their current build. To load
+new checkpoint behavior in an existing session, put it to sleep and continue it
+with the updated worker. Earlier turn checkpoints cannot be reconstructed.
 
 You can also use the Hapla session ID from the conversation URL on the original
 worker.
