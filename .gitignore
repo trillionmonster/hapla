@@ -92,6 +92,7 @@ packages/hapla-web/.export-staging-*/
 # Build backups, local caches and reports
 /packages/*/dist-before-*/
 /packages/*/dist-stage-*/
+/packages/*/.dist-*/
 coverage/
 playwright-report/
 test-results/

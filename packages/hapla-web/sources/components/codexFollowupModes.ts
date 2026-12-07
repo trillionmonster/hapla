@@ -1,4 +1,6 @@
-import type { CodexFollowupMode } from '@hapla/wire';
+import type { CodexFollowupMode, CodexInputState } from '@hapla/wire';
+
+export const isRecoveredInput = (item: CodexInputState['items'][number]) => item.recoveryRequired === true || item.error === '运行环境已重启，请确认后重试这条消息';
 
 export type ComposerDelivery = CodexFollowupMode | 'btw';
 export const deliveryLabels: Record<ComposerDelivery, string> = {
@@ -12,9 +14,10 @@ export const deliveryHints: Record<ComposerDelivery, string> = {
 };
 export type CodexFollowupControlsProps = {
     embedded?: boolean;
+    actionsRequest?: number;
     sessionId: string;
     mode: ComposerDelivery;
-    onMode: (mode: ComposerDelivery) => void;
+    onMode: (mode: ComposerDelivery) => void | Promise<void>;
     sideChatId?: string;
     onSideChat: (id?: string) => void;
     onSidePanel?: () => void;

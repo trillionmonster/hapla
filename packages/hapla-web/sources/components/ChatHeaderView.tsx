@@ -114,14 +114,14 @@ export const ChatHeaderView: React.FC<ChatHeaderViewProps> = ({
     } as any : {};
 
     return (
-        <View style={[styles.container, { paddingTop: Platform.OS === 'web' ? 'env(safe-area-inset-top)' : insets.top, backgroundColor: theme.colors.header.background } as any]}>
+        <View style={[styles.container, { paddingTop: Platform.OS === 'web' ? 'env(safe-area-inset-top)' : insets.top } as any]}>
             <View style={styles.contentWrapper}>
                 <View style={[styles.content, { height: headerHeight }]}>
                     <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={handleBackPress} style={styles.backButton}>
                         <Ionicons
                             name={Platform.OS === 'ios' ? 'chevron-back' : 'arrow-back'}
                             size={Platform.select({ ios: 28, default: 24 })}
-                            color={theme.colors.header.tint}
+                            color={Platform.OS === 'web' ? 'currentColor' : theme.colors.header.tint}
                         />
                     </Pressable>
 
@@ -132,7 +132,6 @@ export const ChatHeaderView: React.FC<ChatHeaderViewProps> = ({
                             style={[
                                 styles.title,
                                 {
-                                    color: theme.colors.header.tint,
                                     ...Typography.default('semiBold')
                                 }
                             ]}
@@ -146,7 +145,6 @@ export const ChatHeaderView: React.FC<ChatHeaderViewProps> = ({
                                 style={[
                                     styles.subtitle,
                                     {
-                                        color: theme.colors.header.tint,
                                         opacity: 0.7,
                                         ...Typography.default()
                                     }
@@ -204,6 +202,7 @@ export const ChatHeaderView: React.FC<ChatHeaderViewProps> = ({
 
 const styles = StyleSheet.create((theme) => ({
     container: {
+        backgroundColor: theme.colors.header.background,
         position: 'relative',
         zIndex: 100,
     },
@@ -233,6 +232,7 @@ const styles = StyleSheet.create((theme) => ({
         alignItems: 'flex-start',
     },
     title: {
+        color: theme.colors.header.tint,
         fontSize: theme.typography.body.fontSize,
         lineHeight: theme.typography.body.lineHeight,
         fontWeight: '600',
@@ -240,6 +240,7 @@ const styles = StyleSheet.create((theme) => ({
         width: '100%',
     },
     subtitle: {
+        color: theme.colors.header.tint,
         fontSize: theme.typography.caption.fontSize,
         fontWeight: '400',
         lineHeight: theme.typography.caption.lineHeight,

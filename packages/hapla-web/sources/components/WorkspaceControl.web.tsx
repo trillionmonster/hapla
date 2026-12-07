@@ -8,13 +8,16 @@ export function useWorkspaceControlStyle(): React.CSSProperties {
     const { theme } = useUnistyles();
     return {
         ...Typography.default(),
-        '--workspace-text': theme.colors.text,
-        '--workspace-muted': theme.colors.textSecondary,
-        '--workspace-surface': theme.colors.surface,
-        '--workspace-raised': theme.colors.surfaceHigh,
-        '--workspace-selected': theme.colors.surfaceSelected,
-        '--workspace-line': theme.colors.divider,
-        '--workspace-focus': theme.colors.textLink,
+        // CSS variables follow adaptive theme changes even when a retained
+        // route has not rerendered its inline React styles yet.
+        '--workspace-text': 'var(--colors-text)',
+        '--workspace-muted': 'var(--colors-text-secondary)',
+        '--workspace-surface': 'var(--colors-surface)',
+        '--workspace-raised': 'var(--colors-surface-high)',
+        '--workspace-selected': 'var(--colors-surface-selected)',
+        '--workspace-line': 'var(--colors-divider)',
+        '--workspace-focus': 'var(--colors-text-link)',
+        '--workspace-danger': 'var(--colors-text-destructive)',
         '--workspace-coder': theme.dark ? '#469cff' : '#1769d2',
         '--workspace-shadow': theme.dark ? '0 1px 3px #0003' : '0 1px 3px #0001',
     } as React.CSSProperties;
@@ -29,7 +32,6 @@ export function WorkspaceControl(props: {
     selected?: boolean;
     onClick: () => void;
 }) {
-    const { theme } = useUnistyles();
     return (
         <button
             type="button"
@@ -39,7 +41,7 @@ export function WorkspaceControl(props: {
             title={props.title ?? props.label}
             onClick={props.onClick}
         >
-            {props.icon && <Ionicons name={props.icon} size={17} color={props.selected ? theme.colors.text : theme.colors.textSecondary} aria-hidden />}
+            {props.icon && <Ionicons name={props.icon} size={17} color="currentColor" aria-hidden />}
             <span className="hapla-workspace-control-label">{props.label}</span>
         </button>
     );

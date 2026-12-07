@@ -590,6 +590,11 @@ export class CodexAppServerClient {
     }
 
     private handleRawNotification(method: string, params: any): boolean {
+        if (method === 'turn/plan/updated') {
+            this.emitEvent({ type: 'plan_update', plan: params?.plan, explanation: params?.explanation,
+                thread_id: params?.threadId, turn_id: params?.turnId });
+            return true;
+        }
         if (method === 'rawResponseItem/completed') {
             const rawItem = params?.item;
             if (rawItem?.type === 'custom_tool_call_output') {
@@ -1566,7 +1571,11 @@ export class CodexAppServerClient {
         verbosity?: 'low' | 'medium' | 'high' | null;
         serviceTier?: string | null;
         collaborationMode?: 'default' | 'plan';
+        nativeOperation?: import('@hapla/wire').CodexThreadOperation;
     }): Promise<void> {
+        // Compaction preserves the existing thread configuration. Composer
+        // preferences belong to the next user/review turn, not to summarization.
+        if (opts?.nativeOperation?.operation === 'compact') opts = { nativeOperation: opts.nativeOperation };
         if (this.failureRecovery) await this.failureRecovery;
         if (this.abortOperation) await this.abortOperation;
         if (this._turnId && this._turnId !== this.locallyStartedTurnId && !this.pendingTurnCompletion && !this.startingTurn) await this.waitForTurnIdle();
@@ -1644,11 +1653,22 @@ export class CodexAppServerClient {
         this.turnStartId = startId;
         this.emitEvent({ type: 'codex_turn_starting', startId, thread_id: this._threadId });
         try {
+            const operation = opts?.nativeOperation;
+            if (operation?.operation === 'review') {
+                // Review has no per-turn settings in its RPC. Apply this queued
+                // input's settings to this thread only, before starting review.
+                const { input: _input, ...settings } = params;
+                await this.request('thread/settings/update', settings);
+            }
             this.checkpointHasHistory = true;
-            const result = await this.request('turn/start', params) as { turn?: { id?: string | null } };
+            const method = operation?.operation === 'compact' ? 'thread/compact/start'
+                : operation?.operation === 'review' ? 'review/start' : 'turn/start';
+            const result = await this.request(method, operation?.operation === 'compact' ? { threadId: params.threadId }
+                : operation?.operation === 'review' ? { threadId: params.threadId, target: operation.target, delivery: 'inline' }
+                : params) as { turn?: { id?: string | null } };
             if (this._threadId !== params.threadId) throw new Error('Ignoring a turn/start response for a previous thread');
             if (selectedModel) this.resolvedModel = selectedModel;
-            this.publishConfiguration({ ...this.effective, model: selectedModel,
+            if (operation?.operation !== 'compact') this.publishConfiguration({ ...this.effective, model: selectedModel,
                 ...(opts?.effort !== undefined ? { effort: params.effort as ReasoningEffort | null } : selectedModel !== this.effective.model ? { effort: null } : {}),
                 ...(opts?.sandbox ? { permissionMode: opts.sandbox === 'read-only' ? 'read-only' : opts.sandbox === 'danger-full-access' ? 'yolo' : opts.approvalPolicy === 'on-request' ? 'safe-yolo' : 'default' } as const : {}),
                 ...(opts?.serviceTier !== undefined ? { serviceTier: opts.serviceTier } : {}),
@@ -1656,7 +1676,7 @@ export class CodexAppServerClient {
                 ...(opts?.verbosity !== undefined ? { verbosity: opts.verbosity } : {}),
                 threadId: this._threadId!, turnId: typeof result.turn?.id === 'string' ? result.turn.id : undefined,
             });
-            const turnId = result?.turn?.id;
+            const turnId = result?.turn?.id ?? (operation ? this._turnId : null);
             if (typeof turnId === 'string' && turnId.length > 0 && !this.completedTurnIds.has(turnId)) {
                 const alreadyStarted = this._turnId === turnId;
                 this.locallyStartedTurnId = turnId;
@@ -1728,6 +1748,7 @@ export class CodexAppServerClient {
         model?: string | null; cwd?: string; approvalPolicy?: ApprovalPolicy; sandbox?: SandboxMode;
         networkAccess?: boolean; effort?: ReasoningEffort | null; turnTimeoutMs?: number;
         verbosity?: 'low' | 'medium' | 'high' | null; serviceTier?: string | null; collaborationMode?: 'default' | 'plan';
+        nativeOperation?: import('@hapla/wire').CodexThreadOperation;
     }): Promise<{ aborted: boolean }> {
         if (this.failureRecovery) await this.failureRecovery;
         if (this.abortOperation) await this.abortOperation;
@@ -2263,8 +2284,9 @@ export class CodexAppServerClient {
         const pendingCleanupOutput = method === 'item/commandExecution/outputDelta'
             && context.threadId === this._threadId && !!context.turnId && this.commandCleanups.has(context.turnId)
             && this.commandTermination.pending(context.threadId!, context.turnId).some((command) => command.itemId === context.itemId);
-        if (method.startsWith('item/') && context.turnId && this._turnId && context.turnId !== this._turnId && !completesEndedCommand && !pendingCleanupOutput) return;
-        if (method.startsWith('item/') && context.turnId && this.completedTurnIds.has(context.turnId) && !completesEndedCommand && !pendingCleanupOutput) return;
+        const turnScopedItem = method.startsWith('item/') || method === 'turn/plan/updated';
+        if (turnScopedItem && context.turnId && this._turnId && context.turnId !== this._turnId && !completesEndedCommand && !pendingCleanupOutput) return;
+        if (turnScopedItem && context.turnId && this.completedTurnIds.has(context.turnId) && !completesEndedCommand && !pendingCleanupOutput) return;
         // Legacy notifications use a separate compatibility adapter and share terminal guards.
         if (method === 'codex/event' || method.startsWith('codex/event/')) {
             this.notificationProtocol = 'legacy';

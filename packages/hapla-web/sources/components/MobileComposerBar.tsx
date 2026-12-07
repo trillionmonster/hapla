@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 export type MobileComposerBarProps = {
     sessionId?: string;
     controls?: ReactNode;
+    canFork?: boolean;
     hasContent: boolean;
     sending?: boolean;
     canSend: boolean;
@@ -11,6 +12,7 @@ export type MobileComposerBarProps = {
     onSend: () => void;
     onAbort?: () => void | Promise<void>;
     onSettings: () => void;
+    onSessionActions?: () => void;
     onHistory?: () => void;
     onFiles?: () => void;
     onImages?: () => void;

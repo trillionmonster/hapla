@@ -1,4 +1,6 @@
 import type { ComposerDelivery } from '@/components/CodexFollowupControls';
+import { latestAcpRuntime } from '@/components/agentSettingsProvider';
+import { sessionDeliveryModes, sessionSideChats as getSessionSideChats, sessionInputMethod } from '@/components/sessionInputCapabilities';
 import { apiSocket } from '@/sync/apiSocket';
 import { randomId } from '@/utils/randomId';
 import { uploadChatImages } from '@/sync/apiUploads';
@@ -50,10 +52,11 @@ import { useMemo } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useUnistyles } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import type { ModelMode, PermissionMode } from '@/components/PermissionModeSelector';
 import { CoderWorkspaceBar, type CoderPanel } from '@/components/CoderWorkspaceBar';
 import { useWorkspaceMode } from '@/hooks/useWorkspaceMode';
+import { useSessionComposerSelection } from '@/hooks/useSessionComposerSelection';
 import { preloadCommonCoderViews } from '@/components/tools/views/_all';
 import { buildInputHistory } from '@/components/inputHistory';
 import { filterMessagesForActiveBranch } from '@/utils/sessionBranches';
@@ -65,13 +68,15 @@ import {
     useMcpAppWorkspace,
 } from '@/components/tools/mcpAppWorkspace';
 
-const LazyCodexFollowupControls = React.lazy(() => import('@/components/CodexFollowupControls').then(module => ({ default: module.CodexFollowupControls })));
-const LazyCodexSideChatPanel = React.lazy(() => import('@/components/CodexSideChatPanel').then(module => ({ default: module.CodexSideChatPanel })));
+const LazySessionFollowupControls = React.lazy(() => import('@/components/CodexFollowupControls').then(module => ({ default: module.SessionFollowupControls })));
+const LazySessionSideChatPanel = React.lazy(() => import('@/components/CodexSideChatPanel').then(module => ({ default: module.SessionSideChatPanel })));
 const LazyCoderTerminalPanel = React.lazy(() => import('@/components/CoderTerminalPanel'));
 const LazyMcpAppSurface = React.lazy(async () => {
     const module = await import('@/components/tools/views/McpAppSurface');
     return { default: module.McpAppSurface };
 });
+
+const sessionSurface = StyleSheet.create(theme => ({ container: { backgroundColor: theme.colors.surface } }));
 
 export const SessionView = React.memo((props: { id: string }) => {
     const isFocused = useIsFocused();
@@ -188,7 +193,7 @@ export const SessionView = React.memo((props: { id: string }) => {
             )}
 
             {/* Content based on state */}
-            <View style={{ flex: 1, paddingTop: !(isLandscape && deviceType === 'phone' && Platform.OS !== 'web') ? safeArea.top + headerHeight : 0 }}>
+            <View nativeID="hapla-conversation-surface" style={[sessionSurface.container, { flex: 1, paddingTop: !(isLandscape && deviceType === 'phone' && Platform.OS !== 'web') ? safeArea.top + headerHeight : 0 }]}>
                 {!isDataReady ? (
                     // Loading state
                     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -228,6 +233,7 @@ export const SessionView = React.memo((props: { id: string }) => {
 
 
 function SessionViewLoaded({ sessionId, session }: { sessionId: string, session: Session }) {
+    const acpRuntime = storage(state => latestAcpRuntime(session, state.sessions)) ?? session;
     const isFocused = useIsFocused();
     const focusedRef = React.useRef(isFocused);
     focusedRef.current = isFocused;
@@ -239,14 +245,15 @@ function SessionViewLoaded({ sessionId, session }: { sessionId: string, session:
     const { width: viewportWidth } = useWindowDimensions();
     const compactComposer = Platform.OS === 'web' && (viewportWidth <= 700 || (viewportWidth <= 1180 && typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches));
     const [message, setMessage] = React.useState('');
+    const currentDraft = React.useRef(message);
+    currentDraft.current = message;
     const [pastedImages, setPastedImages] = React.useState<Array<{ data: string; mediaType: string }>>([]);
     const [isSendingMessage, setIsSendingMessage] = React.useState(false);
     const [latestRequest, setLatestRequest] = React.useState(0);
-    const [deliveryMode, setDeliveryMode] = React.useState<ComposerDelivery>('steer');
-    const [sideChatId, setSideChatId] = React.useState<string>();
-    const [sidePanelOpen, setSidePanelOpen] = React.useState(false);
+    const { deliveryMode, setDeliveryMode, sideChatId, setSideChatId, sidePanelOpen, setSidePanelOpen } = useSessionComposerSelection(sessionId, session.metadata?.flavor === 'antigravity' ? acpRuntime.metadata?.acp?.followupMode ?? 'queue' : 'steer');
+    const [sessionToolsRequest, setSessionToolsRequest] = React.useState(0);
     const sideRequest = React.useRef<{ key: string; id: string } | null>(null);
-    React.useEffect(() => { setDeliveryMode('steer'); setSideChatId(undefined); setSidePanelOpen(false); }, [sessionId]);
+    React.useEffect(() => { if (session.metadata?.flavor === 'antigravity') setDeliveryMode(current => current === 'btw' ? current : acpRuntime.metadata?.acp?.followupMode ?? 'queue'); }, [sessionId, session.metadata?.flavor, acpRuntime.metadata?.acp?.followupMode]);
     const [workspaceMode, setWorkspaceMode] = useWorkspaceMode(sessionId);
     const [coderPanel, setCoderPanel] = React.useState<CoderPanel>(null);
     const coderPreloadedRef = React.useRef(false);
@@ -293,11 +300,12 @@ function SessionViewLoaded({ sessionId, session }: { sessionId: string, session:
 
     const permissionMode = React.useMemo<PermissionMode | null>(() => (
         resolveCurrentOption(availableModes, [
+            flavor === 'antigravity' ? session.metadata?.acp?.permissionMode : undefined,
             session.permissionMode,
             session.metadata?.currentOperatingModeCode,
             getDefaultPermissionModeKey(flavor),
         ])
-    ), [availableModes, session.permissionMode, session.metadata?.currentOperatingModeCode, flavor]);
+    ), [availableModes, session.permissionMode, session.metadata?.currentOperatingModeCode, session.metadata?.acp?.permissionMode, flavor]);
 
     const modelMode = React.useMemo<ModelMode | null>(() => (
         resolveCurrentOption(availableModels, [
@@ -324,7 +332,7 @@ function SessionViewLoaded({ sessionId, session }: { sessionId: string, session:
         ])
     ), [availableEffortLevels, session.effortLevel, session.metadata?.effectiveConfiguration?.effort, session.metadata?.currentThoughtLevelCode]);
 
-    const sessionStatus = useSessionStatus(session);
+    const sessionStatus = useSessionStatus(flavor === 'antigravity' ? acpRuntime : session);
     const sessionUsage = useSessionUsage(sessionId);
     const alwaysShowContextSize = useSetting('alwaysShowContextSize');
     const experiments = useSetting('experiments');
@@ -348,6 +356,15 @@ function SessionViewLoaded({ sessionId, session }: { sessionId: string, session:
                 dotColor: '#8E8E93',
                 isPulsing: false,
             };
+        }
+        if (session.metadata?.flavor === 'antigravity') {
+            const waiting = sessionStatus.state === 'permission_required';
+            const disconnected = sessionStatus.state === 'disconnected';
+            const sleeping = acpRuntime.metadata?.lifecycleState === 'sleeping';
+            const working = acpRuntime.metadata?.acp?.busy || sessionStatus.state === 'thinking';
+            const label = sleeping ? '休眠，可继续' : disconnected ? '运行时未连接，可恢复' : waiting ? '等待你的选择' : working ? '处理中' : '就绪';
+            const color = disconnected || sleeping ? '#8E8E93' : waiting ? '#FF9500' : '#34C759';
+            return { text: `Antigravity · ${label}`, color, dotColor: color, isPulsing: !!working };
         }
         if (session.metadata?.lifecycleState === 'sleeping') {
             return { text: 'Codex · 休眠，可继续', color: '#8E8E93', dotColor: '#8E8E93', isPulsing: false };
@@ -407,7 +424,7 @@ function SessionViewLoaded({ sessionId, session }: { sessionId: string, session:
             dotColor: '#34C759',
             isPulsing: false,
         };
-    }, [branchMessages, isActiveBranchStreaming, session.activity, session.agentState?.codexRuntime, session.metadata?.lifecycleState, sessionStatus.state, sessionStatus.statusText, sessionStatus.statusColor, sessionStatus.statusDotColor, sessionStatus.isPulsing, socketStatus.status, workbenchReady]);
+    }, [branchMessages, isActiveBranchStreaming, session.activity, session.agentState?.codexRuntime, session.metadata?.lifecycleState, session.metadata?.flavor, acpRuntime.metadata, sessionStatus.state, sessionStatus.statusText, sessionStatus.statusColor, sessionStatus.statusDotColor, sessionStatus.isPulsing, socketStatus.status, workbenchReady]);
 
     React.useEffect(() => {
         if (workspaceMode === 'normal') {
@@ -548,10 +565,14 @@ function SessionViewLoaded({ sessionId, session }: { sessionId: string, session:
         </>
     ) : null;
 
-    const changeDeliveryMode = (mode: ComposerDelivery) => {
+    const changeDeliveryMode = async (mode: ComposerDelivery) => {
+        if (flavor === 'antigravity') {
+            if (!sessionDeliveryModes(acpRuntime).includes(mode)) throw new Error('当前执行器尚未提供这种发送方式，请更新后重试');
+            if (mode !== 'btw' && !acpRuntime.metadata?.acp?.closed) await apiSocket.sessionCommand(acpRuntime.id, 'acp-followup-mode', { mode });
+        }
         setDeliveryMode(mode);
         if (mode === 'btw') {
-            if (!sidePanelOpen && !sideChatId) setSideChatId(session.agentState?.codexSideChats?.at(-1)?.id);
+            if (!sidePanelOpen && !sideChatId) setSideChatId(getSessionSideChats(flavor === 'antigravity' ? acpRuntime : session).at(-1)?.id);
             setSidePanelOpen(true);
         }
     };
@@ -563,7 +584,7 @@ function SessionViewLoaded({ sessionId, session }: { sessionId: string, session:
         changeDeliveryMode('btw');
         if (Platform.OS === 'web') requestAnimationFrame(() => document.getElementById(`hapla-composer-${sessionId}`)?.querySelector<HTMLTextAreaElement>('textarea')?.focus());
     };
-    const followupControls = session.metadata?.flavor === 'codex' ? <React.Suspense fallback={null}><LazyCodexFollowupControls embedded={compactComposer} sessionId={sessionId} mode={deliveryMode} onMode={changeDeliveryMode} sideChatId={sideChatId} onSideChat={setSideChatId} onSidePanel={() => changeDeliveryMode('btw')} sidePanelOpen={sidePanelOpen} /></React.Suspense> : null;
+    const followupControls = ['codex', 'antigravity'].includes(flavor ?? '') ? <React.Suspense fallback={null}><LazySessionFollowupControls embedded={compactComposer} actionsRequest={sessionToolsRequest} sessionId={flavor === 'antigravity' ? acpRuntime.id : sessionId} mode={deliveryMode} onMode={changeDeliveryMode} sideChatId={sideChatId} onSideChat={setSideChatId} onSidePanel={() => void changeDeliveryMode('btw')} sidePanelOpen={sidePanelOpen} /></React.Suspense> : null;
     const composer = (
         <View nativeID={`hapla-composer-${sessionId}`}>
 
@@ -572,9 +593,10 @@ function SessionViewLoaded({ sessionId, session }: { sessionId: string, session:
         {!compactComposer && followupControls}
         <AgentInput
             followupControls={compactComposer ? followupControls : undefined}
+            onSessionActions={session.metadata?.flavor === 'codex' ? () => setSessionToolsRequest(value => value + 1) : undefined}
             placeholder={deliveryMode === 'btw' ? '向旁问发送消息…' : deliveryMode === 'queue' ? '下一轮要处理什么？' : deliveryMode === 'replace' ? '停止当前任务，然后处理这条消息…' : t('session.inputPlaceholder')}
             value={message}
-            onChangeText={setMessage}
+            onChangeText={text => { currentDraft.current = text; setMessage(text); }}
             inputHistory={inputHistory}
             historyKey={`${sessionId}:${session.metadata?.activeCodexBranchId ?? 'main'}`}
             sessionId={sessionId}
@@ -598,17 +620,18 @@ function SessionViewLoaded({ sessionId, session }: { sessionId: string, session:
                 if (isSendingMessage) {
                     return;
                 }
-                if (session.metadata?.flavor === 'codex') {
-                    const command = /^\/(btw|side|queue|steer|stop|interrupt|fork)\s*$/i.exec(message);
+                if (session.metadata?.flavor === 'codex' || session.metadata?.flavor === 'antigravity') {
+                    const command = (flavor === 'codex' ? /^\/(btw|side|queue|steer|stop|interrupt|fork)\s*$/i : /^\/(btw|side|queue|steer|stop|interrupt)\s*$/i).exec(message);
                     if (command) {
                         const name = command[1].toLowerCase();
-                        if (name === 'btw' || name === 'side') { changeDeliveryMode('btw'); setSideChatId(undefined); setMessage(''); }
-                        else if (name === 'queue' || name === 'steer') { setDeliveryMode(name); setMessage(''); }
-                        else {
-                            setIsSendingMessage(true);
-                            void (name === 'fork' ? apiSocket.sessionCommand(sessionId, 'codex-thread-fork-current', {}) : sessionAbort(sessionId))
-                                .then(() => setMessage('')).catch(error => Modal.alert('操作失败', error.message)).finally(() => setIsSendingMessage(false));
-                        }
+                        setIsSendingMessage(true);
+                        void (async () => {
+                            if (name === 'btw' || name === 'side') { await changeDeliveryMode('btw'); setSideChatId(undefined); }
+                            else if (name === 'queue' || name === 'steer') await changeDeliveryMode(name);
+                            else if (name === 'fork') await apiSocket.sessionCommand(sessionId, 'codex-thread-fork-current', {});
+                            else await sessionAbort(flavor === 'antigravity' ? acpRuntime.id : sessionId);
+                            setMessage('');
+                        })().catch(error => Modal.alert('操作失败', error.message)).finally(() => setIsSendingMessage(false));
                         return;
                     }
                 }
@@ -624,22 +647,27 @@ function SessionViewLoaded({ sessionId, session }: { sessionId: string, session:
                             if (!draftMessage.trim() && !images?.length && files.length === 0) return;
                             const payload = attachmentMessage(draftMessage, files);
                             const slash = /^\/(btw|side|queue|steer|interrupt)\s+([\s\S]+)$/i.exec(payload.text);
-                            const selectedDelivery = session.metadata?.flavor === 'codex' ? (slash ? ({ btw: 'btw', side: 'btw', queue: 'queue', steer: 'steer', interrupt: 'replace' } as const)[slash[1].toLowerCase() as 'btw'] : overrideDelivery ?? deliveryMode) : undefined;
+                            const selectedDelivery = session.metadata?.flavor === 'codex' ? (slash ? ({ btw: 'btw', side: 'btw', queue: 'queue', steer: 'steer', interrupt: 'replace' } as const)[slash[1].toLowerCase() as 'btw'] : overrideDelivery ?? deliveryMode) : session.metadata?.flavor === 'antigravity' ? (slash ? ({ btw: 'btw', side: 'btw', queue: 'queue', steer: 'steer', interrupt: 'replace' } as const)[slash[1].toLowerCase() as 'btw'] : overrideDelivery ?? deliveryMode) : undefined;
+                            if (session.metadata?.flavor === 'antigravity' && !acpRuntime.metadata?.acp?.inputCapabilities && selectedDelivery !== 'btw') {
+                                const mode = selectedDelivery === 'steer' ? 'steer' : 'queue';
+                                await apiSocket.sessionCommand(targetSessionId, 'acp-followup-mode', { mode });
+                                setDeliveryMode(mode);
+                            }
                             const submittedText = slash && selectedDelivery ? slash[2] : payload.text;
                             if (selectedDelivery === 'btw') {
                                 const { resolveMessageModeMeta, resolveMessageCodexPreferenceMeta } = await import('@/sync/messageMeta');
                                 const uploadedImages = images?.length ? await uploadChatImages(images) : undefined;
-                                const requestKey = JSON.stringify([targetSessionId, sideChatId, draftMessage, images, attachments.count]);
+                                const requestKey = JSON.stringify([sessionId, sideChatId, draftMessage, images, attachments.count]);
                                 if (sideRequest.current?.key !== requestKey) sideRequest.current = { key: requestKey, id: randomId() };
-                                const result = await apiSocket.sessionCommand<{ id: string }, Record<string, unknown>>(targetSessionId, 'codex-side-send', { id: sideRequest.current.id, chatId: sideChatId, text: submittedText, images: uploadedImages, configuration: { ...resolveMessageModeMeta(storage.getState().sessions[targetSessionId]), ...resolveMessageCodexPreferenceMeta(storage.getState().sessions[targetSessionId]) } });
+                                const result = await apiSocket.sessionCommand<{ id: string }, Record<string, unknown>>(targetSessionId, sessionInputMethod(flavor === 'antigravity' ? acpRuntime : session, 'side-send'), { id: sideRequest.current.id, chatId: sideChatId, text: submittedText, images: uploadedImages, ...(flavor === 'codex' ? { configuration: { ...resolveMessageModeMeta(storage.getState().sessions[targetSessionId]), ...resolveMessageCodexPreferenceMeta(storage.getState().sessions[targetSessionId]) } } : {}) });
                                 sideRequest.current = null; setSideChatId(result.id); setDeliveryMode('btw'); setSidePanelOpen(true);
                             } else await sync.sendMessage(targetSessionId, submittedText, { codexInterruptTarget: selectedDelivery === 'replace' && session.agentState?.codexRuntime?.threadId ? { epoch: session.agentState.codexRuntime.epoch, threadId: session.agentState.codexRuntime.threadId, turnId: session.agentState.codexRuntime.turnId, startId: session.agentState.codexRuntime.startId ?? null } : undefined, codexFollowupMode: selectedDelivery, source: 'chat', images, displayText: payload.displayText });
                             setLatestRequest(value => value + 1);
-                            setMessage('');
-                            setPastedImages([]);
+                            setMessage(current => current === draftMessage ? '' : current);
+                            setPastedImages(current => current.filter(image => !images?.includes(image)));
                             attachments.clear();
-                            clearDraft();
-                            if (focusedRef.current && targetSessionId !== sessionId) {
+                            if (currentDraft.current === draftMessage) clearDraft();
+                            if (focusedRef.current && targetSessionId !== sessionId && !(flavor === 'antigravity' && selectedDelivery === 'btw')) {
                                 navigateToSession(targetSessionId);
                             }
                         } catch (error) {
@@ -656,7 +684,7 @@ function SessionViewLoaded({ sessionId, session }: { sessionId: string, session:
             images={pastedImages}
             onPasteImages={(imgs) => setPastedImages(prev => [...prev, ...imgs])}
             onRemoveImage={(index) => setPastedImages(prev => prev.filter((_, i) => i !== index))}
-            onAbort={socketStatus.status === 'connected' && !isDisconnected ? () => sessionAbort(sessionId) : undefined}
+            onAbort={socketStatus.status === 'connected' && !isDisconnected ? () => sessionAbort(flavor === 'antigravity' ? acpRuntime.id : sessionId) : undefined}
             showAbortButton={
                 socketStatus.status === 'connected' &&
                 !isDisconnected &&
@@ -766,8 +794,8 @@ function SessionViewLoaded({ sessionId, session }: { sessionId: string, session:
                             placeholder={placeholder}
                         />
                     </View>
-                    {Platform.OS === 'web' && sidePanelOpen && session.metadata?.flavor === 'codex' && <React.Suspense fallback={null}>
-                        <LazyCodexSideChatPanel sessionId={sessionId} selectedId={sideChatId} onSelect={setSideChatId} onClose={closeSidePanel} onCompose={composeSideQuestion} composing={deliveryMode === 'btw'} />
+                    {Platform.OS === 'web' && sidePanelOpen && (session.metadata?.flavor === 'codex' || sessionDeliveryModes(acpRuntime).includes('btw')) && <React.Suspense fallback={null}>
+                        <LazySessionSideChatPanel sessionId={flavor === 'antigravity' ? acpRuntime.id : sessionId} composerSessionId={sessionId} selectedId={sideChatId} onSelect={setSideChatId} onClose={closeSidePanel} onCompose={composeSideQuestion} composing={deliveryMode === 'btw'} />
                     </React.Suspense>}
                     {Platform.OS === 'web' && activeMcpApp && (
                         <View

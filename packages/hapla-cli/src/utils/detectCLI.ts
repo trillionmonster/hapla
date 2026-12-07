@@ -5,6 +5,7 @@ import os from 'os';
 export interface CLIAvailability {
   claude: boolean;
   codex: boolean;
+  antigravity?: boolean;
   detectedAt: number;
 }
 
@@ -46,7 +47,7 @@ function detectPosix(): CLIAvailability {
   const codex = process.env.HAPLA_CODEX_PATH?.trim()
     ? executableOverrideExists(process.env.HAPLA_CODEX_PATH)
     : commandExists('codex');
-  return { claude, codex, detectedAt: Date.now() };
+  return { claude, codex, antigravity: process.env.HAPLA_AGY_PATH?.trim() ? executableOverrideExists(process.env.HAPLA_AGY_PATH) : commandExists('agy'), detectedAt: Date.now() };
 }
 
 function detectWindows(): CLIAvailability {
@@ -63,5 +64,5 @@ function detectWindows(): CLIAvailability {
   const codex = process.env.HAPLA_CODEX_PATH?.trim()
     ? executableOverrideExists(process.env.HAPLA_CODEX_PATH)
     : checkCommand('codex');
-  return { claude, codex, detectedAt: Date.now() };
+  return { claude, codex, antigravity: process.env.HAPLA_AGY_PATH?.trim() ? executableOverrideExists(process.env.HAPLA_AGY_PATH) : checkCommand('agy'), detectedAt: Date.now() };
 }

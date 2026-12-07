@@ -1,7 +1,7 @@
 <div align="center">
   <img src="packages/hapla-web/public/brand/hapla-icon-192-v1.png" width="88" height="88" alt="Hapla logo">
   <h1>Hapla</h1>
-  <p><strong>Run Codex and Claude Code from your browser.</strong></p>
+  <p><strong>Run Codex, Claude Code, and Antigravity from your browser.</strong></p>
   <p>A self-hosted workspace for the coding agents, project files, and sessions on your own machines.</p>
 </div>
 
@@ -20,111 +20,131 @@ Hapla synchronizes conversation history through a relay you can host yourself.
 
 ## Recent updates
 
-- **Codex quota in Settings.** Select an executor to see remaining percentages,
-  reset times, any reported credit balance, and available earned resets. The
-  screen refreshes every minute, supports manual refresh, and requires
-  confirmation before consuming a reset.
-- **Ordinary folders work without Git.** Conversations and file operations skip
-  automatic checkpoints in non-repositories. Initializing Git enables capture
-  on the next turn in the same conversation.
-- **Clearer code review and checkpoints.** Review the latest commit from a clean
-  worktree, see loading failures with retry controls, and save checkpoints before
-  the first commit while preserving staged files.
-- **More reliable session continuation.** Resume the saved native conversation
-  with its branch, model, thinking depth, and permissions. Older running workers
-  explain when a continuation is needed to enable checkpoint capture.
-- **Shared settings and browser recovery.** Session preferences follow you
-  between browsers. Failed sends preserve drafts and retry identity, queued
-  messages stay on their original branch, and returning from Changes leads back
-  through the conversation to the session list.
+- **Antigravity through native ACP.** Stream replies and tools, answer approvals
+  and forms, choose native models/thinking/modes, use YOLO, and resume the same
+  native conversation after sleep. [ACP support](docs/antigravity-acp.md)
+- **One set of agent controls.** New-session defaults and conversation settings
+  follow the selected agent. Codex and Antigravity share the composer, four-way
+  delivery menu, queue editor, and BTW pane.
+- **Reliable interruption and side questions.** Stop-and-send waits for native
+  cancellation; BTW has independent context, stop, and recovery. Pending inputs
+  persist, and uncertain deliveries require individual confirmation.
+- **A lighter conversation view.** Web sources initially show three links;
+  compact tool records and mobile menus leave more space for the conversation.
+- **Three documented startup modes.** Start on the host, isolate a personal
+  worker, or share one relay across independent user workers. Sign into Codex
+  first and let it reuse your own login for deployment.
+
+[Full update notes](packages/hapla-web/CHANGELOG.md) · [Codex capability coverage](docs/codex-capabilities.md)
 
 ## Quick start
 
-With **Node.js 22+**, **Git**, and **Docker with Compose v2** installed, run these
-commands in your terminal.
+Choose where the agent should run. Web and Server run in Docker in all three modes.
+
+| Mode | Agent and files | Best fit |
+| --- | --- | --- |
+| [Simple host](docs/startup-modes.md#host-mode) | Your current OS user, local files and existing agent login | Fastest personal setup |
+| [Sandbox isolation](docs/startup-modes.md#sandbox-mode) | Non-root Docker worker with its own home and workspace | Recommended personal isolation |
+| [Multi-user](docs/startup-modes.md#multi-user-mode) | Shared Web/Server; separate account, worker, credentials and volumes per person | Family or team |
+
+Workers use dropped capabilities, `no-new-privileges`, and no Docker socket or
+host-home mount. Containers share the host kernel; use separate VMs or machines
+for mutually untrusted tenants. YOLO changes approvals, not this isolation.
+
+### Recommended: sign into Codex first, then automate deployment
+
+Install Node.js 22+, Git, Docker with Compose v2, and Codex on your computer.
+Sign in once, clone the repository, and open Codex inside it:
 
 ```bash
+codex login
+codex login status
 git clone https://github.com/trillionmonster/hapla.git
 cd hapla
-./deploy.sh up --non-interactive
+codex
 ```
 
-The script builds the Web client and relay, generates a private server key, and waits
-for the health check. It prints the browser URL and uses loopback by default,
-starting at port `12345`. Subsequent runs preserve the deployment configuration and
-database. Run `./deploy.sh` for the interactive setup wizard. For access from a phone
-or another machine, set a reachable browser URL and use HTTPS for remote access.
-[Deployment options](docs/quickstart.md)
+Skip login if already signed in. Paste this prompt into Codex:
 
-### Sign in and connect a worker
+```text
+I explicitly authorize deployment ("正式部署更新hapla") only for my demo instance.
+Use sandbox isolation mode with worker me.
+Follow docs/startup-modes.md and the maintained deploy.sh commands.
+Inspect existing deployments and free ports first; preserve existing services.
+I authorize copying only my own existing Codex auth.json into my worker's private
+state volume, with mode 0600. Do not print it, commit it, bake it into an image,
+or copy host .hapla state. Preserve an existing worker login instead of overwriting it.
+Keep the non-root worker, separate home/workspace, and template security settings.
+Automate installation, builds, startup, and health checks. Give me the browser
+links for first Hapla sign-in and worker-pairing approval; I will confirm those.
+Report the actual Web URL, worker status, persistent storage and stop/resume commands.
+```
 
-1. **Open Hapla.** Select **User key sign-in**. For a new account, generate a unique
-   key on your own machine with the command below, save it in your password manager,
-   and paste it into the form. The first sign-in with that key creates an account on
-   this relay. Use the same key and relay URL to sign in from another browser.
-2. **Pair a CLI worker.** Run the `hapla auth login` command below, open the link
-   printed by the CLI in your signed-in browser, and approve the connection.
-3. **Sign in to your agent on the worker.** Codex needs its own login. For device
-   sign-in, enable device code authentication in your ChatGPT account or workspace
-   settings and complete the code flow in your browser. [Codex authentication](https://learn.chatgpt.com/docs/auth#login-on-headless-devices)
-4. **Start the worker.** When it shows up under **Machines**, create a session with
-   that machine, a workspace directory, and an agent.
+Copying your own existing Codex cache avoids another container login. If it is
+stored in an OS credential store, use the file-cache or device-login alternatives
+in the [complete startup guide](docs/startup-modes.md). Codex authentication and
+Hapla account pairing are separate; first Hapla browser approval remains yours.
+The guide also includes copyable automation prompts for host and multi-user mode.
+
+### Manual deployment
+
+Start the common Web/Server stack from the checkout:
 
 ```bash
-# Run once per Hapla account. Save the result privately.
-node <<'JS'
-const { randomBytes } = require('node:crypto')
-let key
-do {
-  key = randomBytes(32).toString('base64url')
-} while (key.includes('-'))
-console.log(key)
-JS
-
-# Run from the checkout. Use a distinct worker name for each user.
-./deploy.sh worker-add workstation
-./deploy.sh worker-run workstation hapla auth login
-./deploy.sh worker-run workstation codex login --device-auth
-./deploy.sh worker-up workstation
+./deploy.sh up --instance demo --port 12345 --non-interactive
 ```
 
-<details>
-<summary>See the Hapla sign-in screen</summary>
+Open the printed URL and select **User key sign-in**. Use your own saved key;
+first sign-in creates an account. The [startup guide](docs/startup-modes.md)
+includes local key generation; save your key in a password manager.
+The examples below assume the printed URL is `http://127.0.0.1:12345`.
 
-![Hapla User key sign-in form with an empty key field](docs/assets/user-key-sign-in.webp)
-
-</details>
-
-The Docker worker includes Codex. To add Claude Code, set
-`HAPLA_CLAUDE_CODE_VERSION` in its generated private config, rebuild with
-`worker-up`, and run `./deploy.sh worker-run workstation claude auth login`.
-[Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference)
-
-To use your **existing local checkout, files, or agent login**, run the Hapla CLI
-on that machine. Set `HAPLA_SERVER_URL` and `HAPLA_WEBAPP_URL` to the URL printed
-by the deployment, then run `pnpm cli auth login` and `pnpm cli daemon start` from
-a Hapla source checkout with dependencies installed.
-[CLI from source](packages/hapla-cli/README.md) · [Worker configuration](docs/environment-isolation.md)
-
-### Start everything with one Codex prompt
-
-Open Codex in the cloned repository and paste the following prompt.
-
-> Set up Hapla from this checkout in an isolated local instance called `demo`.
-> Run `./deploy.sh up --instance demo --non-interactive`, then
-> `./deploy.sh --instance demo worker-add workstation`.
-> Tell me the Web URL and guide me through personal sign-in, Hapla pairing, and
-> Codex device authorization without handling my keys or codes. After I confirm
-> both logins, run `./deploy.sh --instance demo worker-up workstation`, check
-> `./deploy.sh --instance demo status`, and tell me where to confirm that the
-> machine is online in Web. Use the `demo` instance for every deployment command.
-
-After the worker has been paired and signed in once, bring up both the stack and
-worker with one shell command or ask Codex to run it for you.
+**Simple host mode:** reuse the agent already installed and signed in on your machine.
 
 ```bash
-./deploy.sh up --instance demo --non-interactive && ./deploy.sh --instance demo worker-up workstation
+corepack enable
+pnpm install --frozen-lockfile
+pnpm --filter @hapla/wire build
+pnpm --filter ./packages/hapla-cli build
+export HAPLA_SERVER_URL=http://127.0.0.1:12345
+export HAPLA_WEBAPP_URL=http://127.0.0.1:12345
+pnpm cli auth login
+pnpm cli daemon start
 ```
+
+**Sandbox isolation mode:** keep the agent and files inside your own worker.
+
+```bash
+./deploy.sh --instance demo worker-add me
+./deploy.sh --instance demo worker-run me hapla auth login
+# Prefer importing your own existing login using the startup guide.
+# Alternatively, sign in directly in the worker:
+./deploy.sh --instance demo worker-run me codex login --device-auth
+./deploy.sh --instance demo worker-up me
+```
+
+**Multi-user mode:** share the same Web/Server stack and repeat this for each
+person with a different worker name and that person's Hapla and agent accounts:
+
+```bash
+./deploy.sh --instance demo worker-add account-a
+./deploy.sh --instance demo worker-run account-a hapla auth login
+./deploy.sh --instance demo worker-run account-a codex login --device-auth
+./deploy.sh --instance demo worker-up account-a
+# Repeat for account-b using account-b's own logins, or import each owner's cache.
+```
+
+The worker image includes Codex. Claude Code is optional; Antigravity requires
+installing native `agy` in the selected host or custom worker image and signing
+in there. [Agent setup](docs/antigravity-acp.md) · [Worker isolation](docs/environment-isolation.md)
+
+Defaults bind to loopback. For another computer or phone, configure a reachable
+Web URL; use HTTPS for public access. Repeated starts preserve configuration,
+master key and data. Use another instance, port and volumes for a test environment.
+
+[Complete manual and automatic startup guide](docs/startup-modes.md) ·
+[Deployment options](docs/quickstart.md) ·
+[Separate Codex/agy proxy and troubleshooting guide](docs/agent-network-proxy.md)
 
 ## Normal and Coder mode
 
@@ -163,8 +183,8 @@ from those the running agent actually uses.
 
 ## Everyday workflow
 
-1. In **New session**, pick the paired machine, project directory, and **Codex**
-   or **Claude Code**. Choose a model and thinking depth when your CLI offers them.
+1. In **New session**, pick the paired machine, project directory, and **Codex**,
+   **Claude Code**, or **Antigravity**. Choose a model and thinking depth when your CLI offers them.
 2. Send a scoped task, for example *“Add a test that rejects expired invites. Run
    the invite test suite and summarize the result.”*
 3. Read the answer in Normal mode. Switch to Coder to inspect the test command,
@@ -183,7 +203,7 @@ Then choose `/workspace/hapla` in **New session** and ask *“What starts the re
 and Web UI? Show me the commands and the health check.”*
 
 ```bash
-./deploy.sh worker-run workstation git clone https://github.com/trillionmonster/hapla.git /workspace/hapla
+./deploy.sh --instance demo worker-run me git clone https://github.com/trillionmonster/hapla.git /workspace/hapla
 ```
 
 Try a Skill with a UI inside a conversation. The **Character composer** example
@@ -211,13 +231,14 @@ updating the daemon alone does not add historical checkpoints.
 
 *The development acceptance workspace uses a synthetic repository and a local agent fixture.*
 
-### Follow up while Codex works
+### Follow up while the agent works
 
-Choose **Queue** for a later turn, **Steer** to guide the running turn, or **BTW**
-for a read-only side question. Edit queued text from the input history. Failed
-message submissions keep their draft and can retry with the same message ID,
-including after reloading the browser. Branch checks prevent a queued message
-from running on a different branch. [Follow-up and recovery guide](docs/web-interaction-features.md)
+Codex and Antigravity share four delivery choices: **Steer**, **Queue**, **BTW**,
+and **Stop and send**. Edit and pause the queue from the input toolbar. BTW uses
+an independent native conversation and can stop or continue without interrupting
+the main task; stop-and-send waits for cancellation before starting the replacement.
+Failed sends retain drafts, and unknown delivery requires individual confirmation.
+[Follow-up and recovery guide](docs/web-interaction-features.md)
 
 ### Manage development previews
 
@@ -228,11 +249,13 @@ or its key reset. [Preview configuration](docs/configuration.md)
 
 ### Set the default model
 
-Open **Settings → New session defaults**. Pick **Codex** or **Claude Code**, then
+Open **Settings → New session defaults**. Pick **Codex**, **Claude Code**, or **Antigravity**, then
 select **Model**, **Thinking depth**, and **Permissions**. Codex also offers a
 response-speed preference, subject to the selected model's capabilities.
 **Environment default** delegates the model choice to the CLI. The model catalog
 comes from a paired machine, and you can override the defaults for a session.
+The same settings panel follows the selected agent; Antigravity uses its native
+model, thinking, mode and approval options.
 
 ![New session defaults with Codex selected and settings for model, thinking depth, response speed, and permissions](docs/assets/new-session-defaults.webp)
 
@@ -279,7 +302,7 @@ online conversations by their saved session IDs when the worker is ready.
 Reopen a conversation in Web and send your next message. Closing the browser
 leaves the worker running. Use **Sleep** to release the agent process while keeping
 its history. Opening a sleeping conversation asks the original online worker to
-resume the saved Codex thread or Claude Code session. If the worker is offline,
+resume the saved Codex thread, Claude Code session, or Antigravity native session. If the worker is offline,
 the history remains readable. Start the worker again to resume.
 
 Continuation retains the saved branch, model, thinking depth, and permissions;
@@ -292,9 +315,9 @@ You can also use the Hapla session ID from the conversation URL on the original
 worker.
 
 ```bash
-hapla resume <hapla-session-id>
+hapla resume HAPLA_SESSION_ID
 # From the Hapla source checkout:
-pnpm cli resume <hapla-session-id>
+pnpm cli resume HAPLA_SESSION_ID
 ```
 
 [Session lifecycle and recovery](docs/session-lifecycle.md)
@@ -371,7 +394,7 @@ flowchart LR
   tools. A paired browser can read durable history even when a worker disconnects.
 - **Relay.** Authenticates accounts, persists encrypted session records in
   embedded PGlite, and routes live updates and RPC to the right worker.
-- **CLI worker.** Publishes machine capabilities, runs Codex or Claude Code with
+- **CLI worker.** Publishes machine capabilities, runs Codex, Claude Code, or Antigravity with
   its own credentials, and serves terminal and workspace requests. Code execution
   and provider access happen on the worker.
 

@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { Modal } from '@/modal';
 import { sessionKill } from '@/sync/ops';
-import { useLocalSetting } from '@/sync/storage';
+import { storage, useLocalSetting } from '@/sync/storage';
+import { latestAcpRuntime } from '@/components/agentSettingsProvider';
 import { Session } from '@/sync/storageTypes';
 import { t } from '@/text';
 import { copySessionMetadataToClipboard, copySessionMetadataAndLogsToClipboard } from '@/utils/copySessionMetadataToClipboard';
@@ -35,21 +36,26 @@ export function useSessionQuickActions(
     const router = useRouter();
     const devModeEnabled = useLocalSetting('devModeEnabled');
     const { deleting, requestDelete } = useDeleteConversationAction(session, { onAfterDelete });
+    const activeAcp = storage(state => latestAcpRuntime(session ?? undefined, state.sessions, true));
+    const runtime = activeAcp ?? session;
 
     const sleeping = React.useRef(false);
     const sleepSession = React.useCallback(() => {
-        if (!session || sleeping.current) return;
+        if (!runtime || sleeping.current) return;
+        if ((runtime.metadata?.acp?.queuedCount ?? 0) > 0) {
+            Modal.alert('暂不能休眠', '还有排队消息，请等待处理完成后再休眠。'); return;
+        }
         sleeping.current = true;
         void (async () => {
             try {
-                const result = await sessionKill(session.id);
+                const result = await sessionKill(runtime.id);
                 if (!result.success) throw new Error(result.message || '休眠失败，请重试');
                 router.replace('/');
             } catch (error) {
                 Modal.alert('休眠失败', error instanceof Error ? error.message : '请重试');
             } finally { sleeping.current = false; }
         })();
-    }, [router, session]);
+    }, [router, runtime]);
 
     const openDetails = React.useCallback(() => {
         if (!session) return;
@@ -84,7 +90,10 @@ export function useSessionQuickActions(
             { id: 'details', icon: 'information-circle-outline', label: t('profile.details'), onPress: openDetails },
         ];
 
-        if (session.active && session.metadata?.flavor === 'codex') {
+        const capabilities = runtime?.metadata?.acp?.capabilities as { loadSession?: boolean; sessionCapabilities?: { resume?: unknown } } | undefined;
+        const resumableAcp = runtime?.metadata?.flavor === 'antigravity' && !runtime.metadata.acp?.closed && !!runtime.metadata.acp?.sessionId
+            && (capabilities?.loadSession === true || capabilities?.sessionCapabilities?.resume != null);
+        if (runtime?.active && (runtime.metadata?.flavor === 'codex' || resumableAcp)) {
             items.push({ id: 'sleep', icon: 'moon-outline', label: '休眠', onPress: sleepSession });
         }
 
@@ -110,6 +119,7 @@ export function useSessionQuickActions(
         requestDelete,
         sleepSession,
         session,
+        runtime,
     ]);
 
     const showActionAlert = React.useCallback(() => {

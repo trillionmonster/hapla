@@ -21,7 +21,7 @@ export const SidebarView = React.memo(function SidebarView() {
             : theme.colors.status.disconnected;
 
     return (
-        <View style={{ flex: 1, paddingTop: safeArea.top, backgroundColor: theme.colors.groupped.background }}>
+        <View style={{ flex: 1, paddingTop: safeArea.top, backgroundColor: 'var(--colors-groupped-background)' }}>
             <View style={{ height: 68, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <BrandWordmark size={18} />
@@ -31,13 +31,13 @@ export const SidebarView = React.memo(function SidebarView() {
                     </View>
                 </View>
                 <Pressable accessibilityLabel="代理管理" onPress={() => router.push('/previews')} style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 10, backgroundColor: pressed ? theme.colors.surfacePressed : 'transparent', alignItems: 'center', justifyContent: 'center' })}>
-                    <Ionicons name="globe-outline" size={19} color={theme.colors.text} />
+                    <Ionicons name="globe-outline" size={19} color="var(--colors-text)" />
                 </Pressable>
                 <Pressable accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 10, backgroundColor: pressed ? theme.colors.surfacePressed : 'transparent', alignItems: 'center', justifyContent: 'center' })}>
-                    <Ionicons name="settings-outline" size={19} color={theme.colors.text} />
+                    <Ionicons name="settings-outline" size={19} color="var(--colors-text)" />
                 </Pressable>
-                <Pressable accessibilityLabel="New session" onPress={() => router.navigate('/new')} style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 10, backgroundColor: pressed ? theme.colors.surfacePressed : theme.colors.surface, borderWidth: 1, borderColor: theme.colors.divider, alignItems: 'center', justifyContent: 'center' })}>
-                    <Ionicons name="create-outline" size={18} color={theme.colors.text} />
+                <Pressable accessibilityLabel="New session" onPress={() => router.navigate('/new')} style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 10, backgroundColor: pressed ? 'var(--colors-surface-pressed)' : 'var(--colors-surface)', borderWidth: 1, borderColor: 'var(--colors-divider)', alignItems: 'center', justifyContent: 'center' })}>
+                    <Ionicons name="create-outline" size={18} color="var(--colors-text)" />
                 </Pressable>
             </View>
             <MainView variant="sidebar" />

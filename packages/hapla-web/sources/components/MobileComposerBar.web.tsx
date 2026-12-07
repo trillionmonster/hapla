@@ -110,10 +110,11 @@ export function MobileComposerBar(props: MobileComposerBarProps) {
                     >
                         {item('当前会话全部历史问题', 'time-outline', props.onHistory, '历史问题')}
                         {item('Open session settings', 'options-outline', props.onSettings, '会话设置')}
+                        {item('更多会话操作', 'options-outline', props.onSessionActions, '会话工具')}
                         {item('添加附件', 'attach-outline', props.onFiles)}
                         {item('Attach image', 'image-outline', props.onImages, '添加图片')}
                         {item('工作区状态', 'git-branch-outline', props.onWorkspace)}
-                        {props.sessionId && props.controls && (
+                        {props.sessionId && props.canFork && (
                             <button
                                 type="button"
                                 role="menuitem"

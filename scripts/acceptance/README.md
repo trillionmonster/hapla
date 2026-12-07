@@ -7,6 +7,9 @@ send messages, access private credentials, or consume provider quota.
 
 | Script | Purpose |
 | --- | --- |
+| `agent-settings.mts` | Shared agent settings, retained-route switching between ACP/Codex/Claude, native rejection/retry, reload persistence, new-session agent changes and viewport bounds including mobile landscape; isolated synthetic account, no provider requests |
+| `conversation-style.mts` | Flat conversation and Coder reading flow, three-source expansion, command output scrolling, light/dark themes and recovered queue confirmation through real relay RPCs; isolated synthetic account, no provider requests |
+| `antigravity-acp.mts` | Antigravity ACP over real stdio/relay/daemon, native config rejection/retry, permissions and file edits, form validation, four delivery modes, queue edit/pause/resume, cancellation barriers, fork failure/retry, side-chat isolation/stop/recovery, mobile popup bounds and original-session recovery; deterministic provider fixture |
 | `web-smoke.mjs` | Browser navigation, responsive layout, media, and interaction checks; also exposed as `pnpm web:smoke` |
 | `frontend-interactions.mts` | Real Codex browser workflows: composer, steering, queue, BTW, stop/replace, branches, terminal, settings, history, freshness, proxy ownership and logout |
 | `preview-manager.mts` | Proxy rule creation/editing, fixed browser URLs, another account's read-only global share, public key access, rotation/revocation, origin isolation, logout, actual Nginx, SSE and WebSockets |
@@ -195,6 +198,29 @@ an isolated account, real temporary Git repositories, and encrypted worker RPC;
 selected handlers delay or fail to exercise the UI. Its timeout case waits for
 the actual client deadline. It records screenshots, actions, and video without
 personal account credentials or model requests.
+
+## App Server capability regressions
+
+Run `app-server-native.mts` with isolated temporary `HAPLA_HOME_DIR` and
+`CODEX_HOME`, then run `app-server-capabilities.mts` against the verified dev Web
+and Server, using the Docker/stack guards above. Set `PROFILE=desktop`, then
+`android` and `iphone`, with a separate output directory for each.
+Both scripts require dedicated `/tmp/` Hapla and Codex homes; never reuse an
+existing paired account or native login directory.
+
+The native script runs the pinned real Codex App Server against a local Responses
+transport. It checks native review, compaction, authoritative completion,
+permission retention and continued turns on the original thread. The browser
+script uses the real Web, encrypted relay, daemon and native runtime for those
+actions; it supplies deterministic protocol records for plan, child-agent and
+source presentation. Those records establish rendering and persistence, not
+live model delegation. Both need no personal provider login or paid quota.
+
+Browser cases cover Normal/Coder visibility, revised plans, agent failures,
+source URL validation, expanded task descriptions, reload persistence, settings,
+offline review drafts, retry, compaction, dark mode and phone landscape. Retain
+screenshots, operation logs, results and recordings in ignored artifacts. Run
+only after builds and CLI test setup have finished replacing build outputs.
 
 ## Codex quota settings
 

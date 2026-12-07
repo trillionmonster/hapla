@@ -32,6 +32,11 @@ describe('shouldShowToolInNormalMode', () => {
 });
 
 
+it('shows plans, delegated task results and sources in normal mode', () => {
+    for (const name of ['CodexPlan', 'CodexCollabAgentToolCall', 'CodexWebSearch']) expect(shouldShowToolInNormalMode(tool(name))).toBe(true);
+    expect(shouldShowToolInNormalMode(tool('CodexSubAgentActivity'))).toBe(false);
+});
+
 it('always shows question cards and unresolved approvals regardless of workspace mode', () => {
     expect(shouldShowToolInNormalMode(tool('AskUserQuestion'))).toBe(true);
     for (const status of ['pending', 'submitting'] as const) {

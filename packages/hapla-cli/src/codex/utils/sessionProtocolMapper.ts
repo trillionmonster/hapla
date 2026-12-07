@@ -531,6 +531,19 @@ export function mapCodexMcpMessageToSessionEnvelopes(message: Record<string, unk
         };
     }
 
+    if (type === 'plan_update' && Array.isArray(message.plan)) {
+        const call = `codex-plan:${providerTurnId ?? state.currentTurnId}`;
+        const plan = message.plan.filter((step): step is { step: string; status: string } =>
+            !!step && typeof step === 'object' && typeof step.step === 'string'
+            && ['pending', 'inProgress', 'completed'].includes(step.status));
+        const args = { plan, explanation: typeof message.explanation === 'string' ? message.explanation : null };
+        return { currentTurnId: state.currentTurnId, startedSubagents, activeSubagents, providerSubagentToSessionSubagent,
+            envelopes: [
+                createEnvelope('agent', { t: 'tool-call-start', call, name: 'CodexPlan', title: '任务计划', description: '任务计划进度', args }, opts),
+                createEnvelope('agent', { t: 'tool-call-end', call, result: args }, opts),
+            ] };
+    }
+
     if (type === 'codex_item' && message.item && typeof message.item === 'object') {
         const item = message.item as Record<string, unknown>;
         const itemType = typeof item.type === 'string' ? item.type : 'unknown';
@@ -542,7 +555,10 @@ export function mapCodexMcpMessageToSessionEnvelopes(message: Record<string, unk
                 startedSubagents,
                 activeSubagents,
                 providerSubagentToSessionSubagent,
-                envelopes: [createEnvelope('agent', { t: 'text', text: item.text, thinking: true }, opts)],
+                // A proposed plan is an answer users must be able to read in normal mode.
+                envelopes: [createEnvelope('agent', { t: 'text', text: item.text }, {
+                    ...opts, ...(typeof item.id === 'string' ? { id: item.id } : {}),
+                })],
             };
         }
 
@@ -568,8 +584,10 @@ export function mapCodexMcpMessageToSessionEnvelopes(message: Record<string, unk
             || itemType === 'exitedReviewMode'
         )) {
             const label = itemType === 'contextCompaction'
-                ? 'Codex compacted the conversation context.'
-                : (itemType === 'enteredReviewMode' ? 'Codex entered review mode.' : 'Codex exited review mode.');
+                ? '已压缩对话上下文。'
+                // The native reviewer also emits its result as agentMessage.
+                // Keep this item as a boundary rather than duplicating the answer.
+                : (itemType === 'enteredReviewMode' ? '开始代码审查。' : '代码审查已结束。');
             return {
                 currentTurnId: state.currentTurnId,
                 startedSubagents,

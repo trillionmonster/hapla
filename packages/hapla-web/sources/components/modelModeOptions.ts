@@ -81,6 +81,10 @@ export function getCodexPermissionModes(translate: Translate): PermissionMode[] 
 }
 
 export function getHardcodedPermissionModes(flavor: AgentFlavor, translate: Translate): PermissionMode[] {
+    if (flavor === 'antigravity') return [
+        { key: 'default', name: '默认审批', description: '按原生规则逐次确认' },
+        { key: 'yolo', name: 'YOLO', description: '自动同意原生工具审批' },
+    ];
     return flavor === 'codex'
         ? getCodexPermissionModes(translate)
         : getClaudePermissionModes(translate);

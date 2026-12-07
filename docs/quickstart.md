@@ -1,5 +1,9 @@
 # 一键配置与部署
 
+先选 [三种启动方式](startup-modes.md)：简单宿主机、安全沙箱隔离、多用户。
+推荐先在本人电脑登录 Codex，再交给它按该指南自动部署并导入本人的登录缓存。
+以下是一键入口的配置与管理参考；[代理域名与排查](agent-network-proxy.md) 单独说明。
+
 准备 Node.js 22+、Docker Desktop，或 Docker Engine + Compose v2。Linux 用户需能
 直接运行 `docker info`。从仓库根目录执行，无需先安装 pnpm 或应用依赖：
 

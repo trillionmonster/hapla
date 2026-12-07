@@ -8,6 +8,8 @@ export type ToolCall = {
     createdAt: number;
     startedAt: number | null;
     completedAt: number | null;
+    /** Timestamp of the newest durable snapshot for a mutable Codex plan. */
+    updatedAt?: number;
     description: string | null;
     result?: any;
     completedByTurn?: boolean;

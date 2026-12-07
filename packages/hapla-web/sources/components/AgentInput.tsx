@@ -38,8 +38,9 @@ import { VoiceInput, VoiceInputStatus, type VoiceInputFeedback } from './Optiona
 import { VOICE_INPUT_ENABLED } from './uiFeatures';
 const LazyMobileComposerBar = React.lazy(() => import('./MobileComposerBar').then(module => ({ default: module.MobileComposerBar })));
 const LazyInputHistoryPanel = React.lazy(() => import('./InputHistoryPanel').then(module => ({ default: module.InputHistoryPanel })));
-const LazyCodexControls = React.lazy(() => import('./CodexControls').then(module => ({ default: module.CodexControls })));
+const LazyAgentSettings = React.lazy(() => import('./AgentSettings').then(module => ({ default: module.AgentSettings })));
 import type { CodexPreferences } from '@/sync/codexPreferences';
+import { resolveSettingsProvider } from './agentSettingsProvider';
 
 export interface PastedImage {
     data: string; // base64
@@ -49,6 +50,7 @@ export interface PastedImage {
 
 interface AgentInputProps {
     followupControls?: React.ReactNode;
+    onSessionActions?: () => void;
     codexPreferences?: CodexPreferences;
     onCodexPreferencesChange?: (preferences: Partial<CodexPreferences>) => void;
     value: string;
@@ -91,7 +93,7 @@ interface AgentInputProps {
     };
     alwaysShowContextSize?: boolean;
     onFileViewerPress?: () => void;
-    agentType?: 'claude' | 'codex';
+    agentType?: 'claude' | 'codex' | 'antigravity';
     onAgentClick?: () => void;
     machineName?: string | null;
     onMachineClick?: () => void;
@@ -123,13 +125,13 @@ const stylesheet = StyleSheet.create((theme, runtime) => ({
         position: 'relative',
     },
     unifiedPanel: {
-        backgroundColor: theme.colors.input.background,
-        borderRadius: 24,
+        backgroundColor: theme.colors.surface,
+        borderRadius: 12,
         borderWidth: 1,
         borderColor: theme.colors.divider,
         overflow: 'hidden',
         paddingVertical: 2,
-        paddingBottom: 7,
+        paddingBottom: 4,
         paddingHorizontal: 9,
     },
     inputContainer: {
@@ -334,7 +336,9 @@ const getContextWarning = (contextSize: number, alwaysShow: boolean = false, the
 export const AgentInput = React.memo(React.forwardRef<MultiTextInputHandle, AgentInputProps>((props, ref) => {
     const styles = stylesheet;
     const { theme } = useUnistyles();
-    const screenWidth = useWindowDimensions().width;
+    const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+    const overlayAnchor = React.useRef<View>(null);
+    const [overlayMaxHeight, setOverlayMaxHeight] = React.useState(320);
     const hasText = props.value.trim().length > 0;
     const hasImages = (props.images?.length ?? 0) > 0;
     const hasContent = hasText || hasImages || (props.attachmentCount ?? 0) > 0;
@@ -441,7 +445,9 @@ export const AgentInput = React.memo(React.forwardRef<MultiTextInputHandle, Agen
         && hasContent;
 
     // Use metadata.flavor for existing sessions, agentType for new sessions.
-    const isCodex = props.metadata?.flavor === 'codex' || props.agentType === 'codex';
+    const settingsProvider = resolveSettingsProvider(props.metadata?.flavor, props.agentType);
+    const isCodex = settingsProvider === 'codex';
+    React.useEffect(() => { setShowSettings(false); setShowInputHistory(false); }, [settingsProvider, props.sessionId]);
     const displayPermissionMode = React.useMemo(() => (
         props.permissionMode ? hackMode(props.permissionMode) : null
     ), [props.permissionMode]);
@@ -451,7 +457,6 @@ export const AgentInput = React.memo(React.forwardRef<MultiTextInputHandle, Agen
     ), [props.availableModes]);
     const availableModels = props.availableModels ?? [];
     const availableEffortLevels = props.availableEffortLevels ?? [];
-    const hasCodexControls = Platform.OS === 'web' && isCodex && !!props.codexPreferences && !!props.onCodexPreferencesChange;
     const isSandboxEnabled = React.useMemo(() => {
         const sandbox = props.metadata?.sandbox as unknown;
         if (!sandbox) {
@@ -625,19 +630,21 @@ export const AgentInput = React.memo(React.forwardRef<MultiTextInputHandle, Agen
         return () => document.removeEventListener('keydown', dismiss, true);
     }, [showSettings, showInputHistory]);
 
+    // Measure the space above the composer on resize and after keyboard layout changes.
+    React.useLayoutEffect(() => {
+        if (!showSettings && !showInputHistory) return;
+        const frame = requestAnimationFrame(() => overlayAnchor.current?.measureInWindow((_x, y) => {
+            setOverlayMaxHeight(Math.min(400, Math.max(80, y - 100)));
+        }));
+        return () => cancelAnimationFrame(frame);
+    }, [showSettings, showInputHistory, screenWidth, screenHeight, props.value]);
+
     // Handle settings button press
     const handleSettingsPress = React.useCallback(() => {
         hapticsLight();
         setShowInputHistory(false);
         setShowSettings(prev => !prev);
     }, []);
-
-    // Handle settings selection
-    const handleSettingsSelect = React.useCallback((mode: PermissionMode) => {
-        hapticsLight();
-        props.onPermissionModeChange?.(mode);
-        setShowSettings(false);
-    }, [props.onPermissionModeChange]);
 
     // Handle abort button press
     const handleAbortPress = React.useCallback(async () => {
@@ -764,7 +771,7 @@ export const AgentInput = React.memo(React.forwardRef<MultiTextInputHandle, Agen
             { paddingHorizontal: isMobileWeb ? 8 : 12 },
             isMobileWeb && { paddingTop: 6, paddingBottom: 8 }
         ]}>
-            <View style={[
+            <View ref={overlayAnchor} style={[
                 styles.innerContainer,
                 { maxWidth: layout.maxWidth }
             ]}>
@@ -792,7 +799,7 @@ export const AgentInput = React.memo(React.forwardRef<MultiTextInputHandle, Agen
                             <View style={styles.overlayBackdrop} />
                         </TouchableWithoutFeedback>
                         <View style={styles.settingsOverlay}>
-                            <FloatingOverlay accessibilityLabel="历史问题面板" maxHeight={320} keyboardShouldPersistTaps="always">
+                            <FloatingOverlay accessibilityLabel="历史问题面板" maxHeight={overlayMaxHeight} keyboardShouldPersistTaps="always">
                                 {props.sessionId ? <React.Suspense fallback={<ActivityIndicator size="small" />}><LazyInputHistoryPanel sessionId={props.sessionId} recent={props.inputHistory ?? []} onSelect={text => {
                                     historyDraftRef.current = props.value;
                                     setInputFromHistory(text);
@@ -814,246 +821,17 @@ export const AgentInput = React.memo(React.forwardRef<MultiTextInputHandle, Agen
                             styles.settingsOverlay,
                             { paddingHorizontal: screenWidth > 700 ? 0 : 8 }
                         ]}>
-                            <FloatingOverlay accessibilityLabel="会话设置面板" maxHeight={400} keyboardShouldPersistTaps="always">
-                                {hasCodexControls && <React.Suspense fallback={<ActivityIndicator size="small" />}><LazyCodexControls preferences={props.codexPreferences!} onChange={props.onCodexPreferencesChange!}
-                                    efforts={availableEffortLevels} effort={props.effortLevel} onEffortChange={props.onEffortLevelChange} serviceTiers={props.modelMode?.supportedServiceTiers} /></React.Suspense>}
-                                {/* Permission Mode Section */}
-                                <View style={styles.overlaySection}>
-                                    <Text style={styles.overlaySectionTitle}>
-                                        {isCodex ? t('agentInput.codexPermissionMode.title') : t('agentInput.permissionMode.title')}
-                                    </Text>
-                                    {availableModes.map((mode) => {
-                                        const isSelected = permissionModeKey === mode.key;
-
-                                        return (
-                                            <Pressable
-                                                key={mode.key}
-                                                onPress={() => handleSettingsSelect(mode)}
-                                                style={({ pressed }) => ({
-                                                    flexDirection: 'row',
-                                                    alignItems: 'center',
-                                                    paddingHorizontal: 16,
-                                                    paddingVertical: 8,
-                                                    backgroundColor: pressed ? theme.colors.surfacePressed : 'transparent'
-                                                })}
-                                            >
-                                                <View style={{
-                                                    width: 16,
-                                                    height: 16,
-                                                    borderRadius: 8,
-                                                    borderWidth: 2,
-                                                    borderColor: isSelected ? theme.colors.radio.active : theme.colors.radio.inactive,
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    marginRight: 12
-                                                }}>
-                                                    {isSelected && (
-                                                        <View style={{
-                                                            width: 6,
-                                                            height: 6,
-                                                            borderRadius: 3,
-                                                            backgroundColor: theme.colors.radio.dot
-                                                        }} />
-                                                    )}
-                                                </View>
-                                                <View style={{ flex: 1 }}>
-                                                    <Text style={{
-                                                        fontSize: 13,
-                                                        color: isSelected ? theme.colors.radio.active : theme.colors.text,
-                                                        ...Typography.default()
-                                                    }}>
-                                                        {withSandboxSuffix(mode.name, mode.key)}
-                                                    </Text>
-                                                    {!!mode.description && (
-                                                        <Text style={{
-                                                            fontSize: theme.typography.caption.fontSize,
-                                                            color: theme.colors.textSecondary,
-                                                            ...Typography.default()
-                                                        }}>
-                                                            {mode.description}
-                                                        </Text>
-                                                    )}
-                                                </View>
-                                            </Pressable>
-                                        );
-                                    })}
-                                </View>
-
-                                {/* Divider */}
-                                <View style={{
-                                    height: 1,
-                                    backgroundColor: theme.colors.divider,
-                                    marginHorizontal: 16
-                                }} />
-
-                                {/* Model Section */}
-                                <View style={{ paddingVertical: 8 }}>
-                                    <Text style={{
-                                        fontSize: theme.typography.caption.fontSize,
-                                        fontWeight: '600',
-                                        color: theme.colors.textSecondary,
-                                        paddingHorizontal: 16,
-                                        paddingBottom: 4,
-                                        ...Typography.default('semiBold')
-                                    }}>
-                                        {t('agentInput.model.title')}
-                                    </Text>
-                                    {availableModels.length > 0 ? (
-                                        availableModels.map((model) => {
-                                            const isSelected = props.modelMode?.key === model.key;
-
-                                            return (
-                                                <Pressable
-                                                    key={model.key}
-                                                    onPress={() => {
-                                                        hapticsLight();
-                                                        props.onModelModeChange?.(model);
-                                                        setShowSettings(false);
-                                                    }}
-                                                    style={({ pressed }) => ({
-                                                        flexDirection: 'row',
-                                                        alignItems: 'center',
-                                                        paddingHorizontal: 16,
-                                                        paddingVertical: 8,
-                                                        backgroundColor: pressed ? theme.colors.surfacePressed : 'transparent'
-                                                    })}
-                                                >
-                                                    <View style={{
-                                                        width: 16,
-                                                        flexShrink: 0,
-                                                        height: 16,
-                                                        borderRadius: 8,
-                                                        borderWidth: 2,
-                                                        borderColor: isSelected ? theme.colors.radio.active : theme.colors.radio.inactive,
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        marginRight: 12
-                                                    }}>
-                                                        {isSelected && (
-                                                            <View style={{
-                                                                width: 6,
-                                                                height: 6,
-                                                                borderRadius: 3,
-                                                                backgroundColor: theme.colors.radio.dot
-                                                            }} />
-                                                        )}
-                                                    </View>
-                                                    <View style={{ flex: 1, minWidth: 0 }}>
-                                                        <Text style={{
-                                                            fontSize: 13,
-                                                            color: isSelected ? theme.colors.radio.active : theme.colors.text,
-                                                            ...Typography.default()
-                                                        }}>
-                                                            {model.name}
-                                                        </Text>
-                                                        {!!model.description && (
-                                                            <Text style={{
-                                                                fontSize: theme.typography.caption.fontSize,
-                                                                color: theme.colors.textSecondary,
-                                                                ...Typography.default()
-                                                            }}>
-                                                                {model.description}
-                                                            </Text>
-                                                        )}
-                                                    </View>
-                                                </Pressable>
-                                            );
-                                        })
-                                    ) : (
-                                        <Text style={{
-                                            fontSize: theme.typography.small.fontSize,
-                                            color: theme.colors.textSecondary,
-                                            paddingHorizontal: 16,
-                                            paddingVertical: 8,
-                                            ...Typography.default()
-                                        }}>
-                                            {t('agentInput.model.configureInCli')}
-                                        </Text>
-                                    )}
-                                </View>
-
-                                {/* Effort Level Section */}
-                                {!hasCodexControls && availableEffortLevels.length > 0 && props.onEffortLevelChange && (
-                                    <>
-                                        <View style={{
-                                            height: 1,
-                                            backgroundColor: theme.colors.divider,
-                                            marginHorizontal: 16
-                                        }} />
-                                        <View style={{ paddingVertical: 8 }}>
-                                            <Text style={{
-                                                fontSize: theme.typography.caption.fontSize,
-                                                fontWeight: '600',
-                                                color: theme.colors.textSecondary,
-                                                paddingHorizontal: 16,
-                                                paddingBottom: 4,
-                                                ...Typography.default('semiBold')
-                                            }}>
-                                                {t('agentInput.effort.title')}
-                                            </Text>
-                                            {availableEffortLevels.map((level) => {
-                                                const isSelected = props.effortLevel?.key === level.key;
-
-                                                return (
-                                                    <Pressable
-                                                        key={level.key}
-                                                        onPress={() => {
-                                                            hapticsLight();
-                                                            props.onEffortLevelChange?.(level);
-                                                            setShowSettings(false);
-                                                        }}
-                                                        style={({ pressed }) => ({
-                                                            flexDirection: 'row',
-                                                            alignItems: 'center',
-                                                            paddingHorizontal: 16,
-                                                            paddingVertical: 8,
-                                                            backgroundColor: pressed ? theme.colors.surfacePressed : 'transparent'
-                                                        })}
-                                                    >
-                                                        <View style={{
-                                                            width: 16,
-                                                            flexShrink: 0,
-                                                            height: 16,
-                                                            borderRadius: 8,
-                                                            borderWidth: 2,
-                                                            borderColor: isSelected ? theme.colors.radio.active : theme.colors.radio.inactive,
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            marginRight: 12
-                                                        }}>
-                                                            {isSelected && (
-                                                                <View style={{
-                                                                    width: 6,
-                                                                    height: 6,
-                                                                    borderRadius: 3,
-                                                                    backgroundColor: theme.colors.radio.dot
-                                                                }} />
-                                                            )}
-                                                        </View>
-                                                        <View style={{ flex: 1, minWidth: 0 }}>
-                                                            <Text style={{
-                                                                fontSize: 13,
-                                                                color: isSelected ? theme.colors.radio.active : theme.colors.text,
-                                                                ...Typography.default()
-                                                            }}>
-                                                                {level.name}
-                                                            </Text>
-                                                            {!!level.description && (
-                                                                <Text style={{
-                                                                    fontSize: theme.typography.caption.fontSize,
-                                                                    color: theme.colors.textSecondary,
-                                                                    ...Typography.default()
-                                                                }}>
-                                                                    {level.description}
-                                                                </Text>
-                                                            )}
-                                                        </View>
-                                                    </Pressable>
-                                                );
-                                            })}
-                                        </View>
-                                    </>
-                                )}
+                            <FloatingOverlay accessibilityLabel="会话设置面板" maxHeight={overlayMaxHeight} showScrollIndicator keyboardShouldPersistTaps="always">
+                                <React.Suspense fallback={<ActivityIndicator size="small" />}>
+                                    <LazyAgentSettings key={`${settingsProvider}:${props.sessionId ?? 'new'}`}
+                                        provider={settingsProvider} sessionId={props.sessionId} metadata={props.metadata}
+                                        permission={displayPermissionMode} permissions={availableModes} onPermissionChange={props.onPermissionModeChange}
+                                        model={props.modelMode} models={availableModels} onModelChange={props.onModelModeChange}
+                                        effort={props.effortLevel} efforts={availableEffortLevels} onEffortChange={props.onEffortLevelChange}
+                                        preferences={props.codexPreferences} onPreferencesChange={props.onCodexPreferencesChange}
+                                        onClose={() => setShowSettings(false)}
+                                        onCommand={command => { props.onChangeText(props.value ? `${props.value}\n${command}` : command); setShowSettings(false); inputRef.current?.focus(); }} />
+                                </React.Suspense>
                             </FloatingOverlay>
                         </View>
                     </>
@@ -1278,7 +1056,7 @@ export const AgentInput = React.memo(React.forwardRef<MultiTextInputHandle, Agen
                 )}
 
                 {/* Box 2: Action Area (Input + Send) */}
-                <View style={[styles.unifiedPanel, isMobileWeb && { borderRadius: 18, overflow: 'visible', backgroundColor: theme.dark ? '#242628' : '#ffffff', borderColor: theme.dark ? '#3c3f43' : '#d6dce3', paddingBottom: 4, paddingHorizontal: 5 }]}>
+                <View style={[styles.unifiedPanel, isMobileWeb && { overflow: 'visible', paddingHorizontal: 5 }]}>
                     {showProminentMobileWebImageButton && (
                         <View style={{ paddingHorizontal: 8, paddingTop: 8, paddingBottom: hasImages ? 0 : 4 }}>
                             <Pressable
@@ -1363,6 +1141,8 @@ export const AgentInput = React.memo(React.forwardRef<MultiTextInputHandle, Agen
 
                     {isMobileWeb ? <React.Suspense fallback={null}><LazyMobileComposerBar
                         sessionId={props.sessionId} controls={props.followupControls} hasContent={hasContent}
+                        canFork={isCodex}
+                        onSessionActions={props.onSessionActions}
                         sending={props.isSending} canSend={canPressSendButton} aborting={isAborting}
                         status={props.connectionStatus?.text} onSend={handleSendPress}
                         onAbort={props.onAbort && props.showAbortButton ? handleAbortPress : undefined}
@@ -1439,7 +1219,7 @@ export const AgentInput = React.memo(React.forwardRef<MultiTextInputHandle, Agen
                                     onFeedbackChange={setVoiceFeedback} scope={props.historyKey ?? props.sessionId} />}
 
                                 {/* Settings button */}
-                                {(props.onPermissionModeChange || hasCodexControls) && (
+                                {(props.onPermissionModeChange || props.sessionId || props.agentType) && (
                                     <Pressable
                                         accessibilityRole="button"
                                         accessibilityLabel="Open session settings"
@@ -1500,7 +1280,7 @@ export const AgentInput = React.memo(React.forwardRef<MultiTextInputHandle, Agen
                                             fontWeight: '600',
                                             ...Typography.default('semiBold'),
                                         }}>
-                                            {props.agentType === 'codex' ? t('agentInput.agent.codex') : t('agentInput.agent.claude')}
+                                            {props.agentType === 'antigravity' ? 'Antigravity' : props.agentType === 'codex' ? t('agentInput.agent.codex') : t('agentInput.agent.claude')}
                                         </Text>
                                     </Pressable>
                                 )}

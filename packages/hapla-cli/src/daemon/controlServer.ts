@@ -109,7 +109,7 @@ export function startDaemonControlServer({
         body: z.object({
           directory: z.string(),
           sessionId: z.string().optional(),
-          agent: z.enum(['claude', 'codex']).optional(),
+          agent: z.enum(['claude', 'codex', 'antigravity']).optional(),
           environmentVariables: z.record(z.string(), z.string()).optional(),
         }),
         response: {

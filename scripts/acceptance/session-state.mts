@@ -72,14 +72,15 @@ try {
     await click(page.getByRole('button',{name:'选择工作目录',exact:true}));
     await page.getByRole('textbox',{name:'目录路径',exact:true}).fill(root);
     await click(page.getByRole('button',{name:'使用此路径',exact:true}));
+    await page.getByRole('textbox',{name:'目录路径',exact:true}).waitFor({state:'hidden'});
     await page.getByRole('textbox',{name:'Session prompt',exact:true}).fill('AUDIT_INITIAL');
     await click(page.getByRole('button',{name:'Start session',exact:true}));
     await page.waitForURL(/\/session\//); sessionId=new URL(page.url()).pathname.split('/').pop()!;
     await waitFor(runtime,s=>s.state?.codexInputs?.receipts?.at(-1)?.status==='completed','initial native completion');
     await openSettings(page);
     await page.getByRole('combobox',{name:'思考深度',exact:true}).selectOption('high');
-    await page.getByRole('combobox',{name:'Codex 工作模式',exact:true}).selectOption('plan');
-    await page.getByRole('combobox',{name:'输出详略',exact:true}).selectOption('high');
+    await page.getByRole('combobox',{name:'工作模式',exact:true}).selectOption('plan');
+    await page.getByRole('combobox',{name:'回复长度',exact:true}).selectOption('high');
     assert.equal(await page.getByRole('combobox',{name:'思考深度',exact:true}).inputValue(),'high');
     await page.screenshot({path:join(output,'device-a-high.png')});
     await dismiss(page);
@@ -87,7 +88,8 @@ try {
     const current=await runtime(); log({type:'runtime-model-before-send',model:current.metadata?.currentModelCode,modelCount:current.metadata?.models?.length});
     const machines=await (await fetch(api+'/v1/machines',{headers})).json(); for(const m of (Array.isArray(machines)?machines:machines.machines??[])){ if(m.metadata){ const mm=decrypt(secret,'legacy',Buffer.from(m.metadata,'base64')) as any; log({type:'machine-models',models:mm?.cliCapabilities?.codex?.models?.map((x:any)=>({code:x.code,levels:x.supportedEffortLevels})),fallback:mm?.codexModels?.map((x:any)=>({code:x.code,levels:x.supportedEffortLevels}))}); }}
     await openSettings(page);
-    await click(page.getByText('read-only',{exact:true}).first());
+    await page.getByRole('combobox',{name:'执行权限',exact:true}).selectOption('read-only');
+    await click(page.getByRole('button',{name:'关闭会话设置',exact:true}));
     await send(page,'AUDIT_DEVICE_A_HIGH');
     assert.equal((await runtime()).metadata.effectiveConfiguration.permissionMode, 'read-only');
     const strangerToken = await authGetToken(randomBytes(32));
@@ -103,8 +105,8 @@ try {
     await second.goto(origin+'/session/'+sessionId);
     await openSettings(second);
     const effort=await second.getByRole('combobox',{name:'思考深度',exact:true}).inputValue();
-    const plan=await second.getByRole('combobox',{name:'Codex 工作模式',exact:true}).inputValue();
-    const verbosity=await second.getByRole('combobox',{name:'输出详略',exact:true}).inputValue();
+    const plan=await second.getByRole('combobox',{name:'工作模式',exact:true}).inputValue();
+    const verbosity=await second.getByRole('combobox',{name:'回复长度',exact:true}).inputValue();
     log({type:'confirmed',name:'fresh-device-settings-preserved',effort,plan,verbosity});
     assert.equal(effort,'high'); assert.equal(plan,'plan');assert.equal(verbosity,'high');
     await second.screenshot({path:join(output,'device-b-preserved-high.png')});
@@ -124,7 +126,7 @@ try {
     await waitFor(runtime, s=>s.metadata.executionConfiguration.values.effort==='medium','B configuration persisted');
     await openSettings(page);
     await waitFor(()=>page.getByRole('combobox',{name:'思考深度',exact:true}).inputValue(),v=>v==='medium','A receives B preference');
-    assert.equal(await page.getByRole('combobox',{name:'Codex 工作模式',exact:true}).inputValue(),'plan');
+    assert.equal(await page.getByRole('combobox',{name:'工作模式',exact:true}).inputValue(),'plan');
     await dismiss(page);
     log({type:'confirmed',name:'remote-field-change-propagates-with-other-preferences-retained'});
     // A queued message belongs to branch A. Switch to B, then inject it into B's active turn.
@@ -250,7 +252,12 @@ try {
         const settingsPanel=page.getByLabel('会话设置面板',{exact:true});
         const panelBox=await settingsPanel.boundingBox(); assert(panelBox && panelBox.y>=64 && panelBox.y+panelBox.height<=390,'landscape settings remain entirely in the viewport');
         const effortControl=page.getByRole('combobox',{name:'思考深度',exact:true}); await effortControl.scrollIntoViewIfNeeded();
-        const controlBox=await effortControl.boundingBox(); assert(controlBox && controlBox.y>=panelBox.y && controlBox.y+controlBox.height<=panelBox.y+panelBox.height,'effort control is visible inside the landscape panel');
+        await waitFor(async()=>{
+            await effortControl.scrollIntoViewIfNeeded();
+            const panel=await settingsPanel.boundingBox(), control=await effortControl.boundingBox();
+            return !!(panel && control && panel.y>=64 && panel.y+panel.height<=390 && control.y>=panel.y && control.y+control.height<=panel.y+panel.height);
+        },Boolean,'effort control is visible inside the settled landscape panel');
+        log({type:'confirmed',name:'landscape-setting-fully-visible',panel:await settingsPanel.boundingBox(),control:await effortControl.boundingBox()});
         await effortControl.selectOption('medium');
         await page.screenshot({path:join(output,'landscape-settings.png'),scale:'css'}); await dismiss(page);
         await page.setViewportSize(portrait); await page.emulateMedia({colorScheme:'dark'}); await openSettings(page);

@@ -196,6 +196,7 @@ describe('settings', () => {
                 lastUsedAgent: null,
                 lastUsedPermissionMode: null,
                 lastUsedModelMode: null,
+                agentConfigurationDefaults: {},
                 newSessionDefaultAgent: 'codex',
                 newSessionDefaultModel: 'default',
                 newSessionDefaultEffort: 'default',

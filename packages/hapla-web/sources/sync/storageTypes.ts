@@ -56,6 +56,7 @@ export const MetadataSchema = z.object({
     machineId: z.string().optional(),
     claudeSessionId: z.string().optional(), // Claude Code session ID
     codexThreadId: z.string().optional(), // Codex app-server thread ID
+    acp: z.custom<import('@hapla/wire').AcpSessionState>().optional(),
     continuedFromSessionId: z.string().optional(),
     conversationRootSessionId: z.string().optional(),
     codexBranches: z.array(z.object({
@@ -97,6 +98,8 @@ export const RequestProtocolSchema = z.object({
 });
 
 export const AgentStateSchema = z.object({
+    acpInputs: codexInputStateSchema.optional(),
+    acpSideChats: z.array(codexSideChatSchema).optional(),
     codexInputs: codexInputStateSchema.optional(),
     codexSideChats: z.array(codexSideChatSchema).optional(),
     codexRuntime: CodexRuntimeStateSchema.nullish(),
@@ -215,6 +218,7 @@ export const MachineMetadataSchema = z.object({
     cliAvailability: z.object({
         claude: z.boolean(),
         codex: z.boolean(),
+        antigravity: z.boolean().optional(),
         detectedAt: z.number(),
     }).passthrough().optional(),
     cliCapabilities: z.object({

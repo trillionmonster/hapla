@@ -6,11 +6,12 @@ import { MarkdownView } from './markdown/MarkdownView';
 import type { CodexSideChatPanelProps } from './CodexSideChatPanel';
 import { useCodexFollowupStyle } from './codexFollowupStyle';
 import './codexFollowups.css';
+import { sessionSideChats, sessionInputMethod, isAcpSession } from './sessionInputCapabilities';
 
 export function CodexSideChatPanel(props: CodexSideChatPanelProps) {
     const style = useCodexFollowupStyle();
     const session = useSession(props.sessionId);
-    const chats = session?.agentState?.codexSideChats ?? [];
+    const chats = sessionSideChats(session);
     const selected = chats.find(chat => chat.id === props.selectedId);
     const panel = React.useRef<HTMLElement>(null);
     const scroller = React.useRef<HTMLDivElement>(null);
@@ -18,7 +19,7 @@ export function CodexSideChatPanel(props: CodexSideChatPanelProps) {
     const [busy, setBusy] = React.useState(false);
     const [error, setError] = React.useState('');
     React.useLayoutEffect(() => {
-        const composer = document.getElementById(`hapla-composer-${props.sessionId}`);
+        const composer = document.getElementById(`hapla-composer-${props.composerSessionId ?? props.sessionId}`);
         const parent = panel.current?.parentElement;
         if (!composer || !parent) return;
         const place = () => {
@@ -32,7 +33,7 @@ export function CodexSideChatPanel(props: CodexSideChatPanelProps) {
         const observer = new ResizeObserver(place);
         observer.observe(composer); observer.observe(parent);
         return () => observer.disconnect();
-    }, [props.sessionId]);
+    }, [props.sessionId, props.composerSessionId]);
     React.useEffect(() => { following.current = true; setError(''); }, [props.selectedId]);
     React.useLayoutEffect(() => { if (following.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }, [selected?.messages]);
     React.useEffect(() => {
@@ -45,7 +46,7 @@ export function CodexSideChatPanel(props: CodexSideChatPanelProps) {
     const action = async (operation: 'stop' | 'remove') => {
         if (!selected) return;
         setBusy(true); setError('');
-        try { await apiSocket.sessionCommand(props.sessionId, 'codex-side-action', { action: operation, id: selected.id }); if (operation === 'remove') props.onSelect(undefined); }
+        try { await apiSocket.sessionCommand(props.sessionId, sessionInputMethod(session, 'side-action'), { action: operation, id: selected.id }); if (operation === 'remove') props.onSelect(undefined); }
         catch (problem) { setError(problem instanceof Error ? problem.message : '操作失败，请重试'); }
         finally { setBusy(false); }
     };
@@ -58,10 +59,11 @@ export function CodexSideChatPanel(props: CodexSideChatPanelProps) {
         </div>
         <div ref={scroller} className="hapla-btw-messages" onScroll={() => { const element = scroller.current; if (element) following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 48; }}>
             {!selected && <div className="hapla-btw-empty"><Ionicons name="chatbubbles-outline" size={28} color="currentColor" /><h3>发起一个旁问</h3><p>在下方输入框发送消息，回答会显示在这里。</p><span>旁聊默认只读</span></div>}
-            {selected?.messages.map(message => <div key={message.id} className={`hapla-btw-message is-${message.role}`}><span className="hapla-btw-author">{message.role === 'user' ? '你' : 'Codex'}</span>{message.role === 'assistant' ? <MarkdownView markdown={message.text} sessionId={props.sessionId} /> : <div className="hapla-btw-user-text">{message.text}</div>}</div>)}
+            {selected?.messages.map(message => <div key={message.id} className={`hapla-btw-message is-${message.role}`}><span className="hapla-btw-author">{message.role === 'user' ? '你' : isAcpSession(session) ? 'Antigravity' : 'Codex'}</span>{message.role === 'assistant' ? <MarkdownView markdown={message.text} sessionId={props.sessionId} /> : <div className="hapla-btw-user-text">{message.text}</div>}</div>)}
             {active && <div className="hapla-btw-status" role="status"><span className="hapla-followup-live" />{selected?.status === 'stopping' ? '正在停止旁问…' : '正在回答…'}</div>}
             {(error || selected?.error) && <div className="hapla-followup-error" role="alert">{error || selected?.error}</div>}
         </div>
         <footer className="hapla-btw-footer"><button type="button" className="hapla-btw-compose" aria-label={props.composing ? '在下方输入框继续旁问' : '继续这个旁问'} onClick={props.onCompose}>{props.composing ? '在输入框继续' : '继续旁问'}<Ionicons name="arrow-down-outline" size={15} color="currentColor" /></button><div><span>只读旁聊 · 独立上下文</span><div className="hapla-followup-tools">{active && <button type="button" className="hapla-followup-text-action hapla-btw-footer-stop is-danger" disabled={busy} onClick={() => void action('stop')}>停止旁问</button>}{selected && <button type="button" className="hapla-followup-icon" title="关闭旁聊" aria-label="关闭旁聊" disabled={busy} onClick={() => void action('remove')}><Ionicons name="trash-outline" size={15} color="currentColor" /></button>}</div></div></footer>
     </aside>;
 }
+export const SessionSideChatPanel = CodexSideChatPanel;

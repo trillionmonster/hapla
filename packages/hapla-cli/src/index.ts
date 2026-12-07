@@ -32,6 +32,7 @@ import { extractNoSandboxFlag } from './utils/sandboxFlags'
 import { handleResumeCommand } from '@/resume/handleResumeCommand'
 import { ensureDaemonRunning } from './daemon/ensureDaemonRunning'
 import { handleCodexCommand } from './commands/codexCommand'
+import { handleAntigravityCommand } from './commands/antigravityCommand'
 
 /** Build marker retained in the CLI entry chunk and useful to embedders. */
 export const haplaCliVersion = packageJson.version;
@@ -111,6 +112,10 @@ export const haplaCliVersion = packageJson.version;
       }
       process.exit(1)
     }
+    return;
+  } else if (subcommand === 'antigravity' || subcommand === 'agy') {
+    try { await handleAntigravityCommand(args.slice(1)); process.exit(0); }
+    catch (error) { console.error(chalk.red('Error:'), error instanceof Error ? error.message : 'Unknown error'); process.exitCode = 1; }
     return;
   } else if (subcommand === 'codex') {
     // Handle codex command
@@ -343,13 +348,14 @@ ${chalk.bold('To clean up runaway processes:')} Use ${chalk.cyan('hapla doctor c
     // Show help
     if (showHelp) {
       console.log(`
-${chalk.bold('hapla')} - Web workspace for Claude Code and Codex
+${chalk.bold('hapla')} - Web workspace for Claude Code, Codex and Antigravity
 
 ${chalk.bold('Usage:')}
   hapla [options]         Start Claude Code with Web control
   hapla auth              Manage authentication
   hapla resume            Resume a previous Hapla session
   hapla codex             Start Codex
+  hapla agy               Start Antigravity through ACP
   hapla connect           Connect Claude Code or Codex credentials
   hapla sandbox           Configure and manage OS-level sandboxing
   hapla daemon            Manage the background service that allows
@@ -359,6 +365,7 @@ ${chalk.bold('Usage:')}
 ${chalk.bold('Examples:')}
   hapla                    Start a Claude Code session
   hapla codex              Start a Codex session
+  hapla agy                Start an Antigravity session
   hapla resume cmmij8      Resume a previous Hapla session
   hapla --yolo             Bypass permissions
   hapla --chrome           Enable Chrome access

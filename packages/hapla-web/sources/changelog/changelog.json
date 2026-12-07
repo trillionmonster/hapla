@@ -1,18 +1,37 @@
 {
   "entries": [
     {
+      "version": 2,
+      "date": "2026-12-07",
+      "summary": "Antigravity ACP and shared agent controls, with reliable follow-ups and clearer deployment choices.",
+      "changes": [
+        "Added native Antigravity ACP sessions with streamed replies, tools, plans, images, approvals, structured forms and capability-driven model/thinking/mode settings.",
+        "Unified new-session defaults and conversation settings across Codex, Claude Code and Antigravity, with separate saved preferences for each agent.",
+        "Aligned Codex and Antigravity composers around steer, queue, independent BTW and stop-and-send; replacements wait for native cancellation.",
+        "Persisted ACP queues and native side conversations, with editable paused queues, isolated side context, same-child recovery and individual confirmation of uncertain delivery.",
+        "Added Antigravity Default/YOLO approvals, manual sleep and automatic continuation of the same native session with saved configuration.",
+        "Reduced conversation and Coder visual density, initially limited web sources to three links, and improved tool progress, mobile popup bounds and draft retention during sends or responsive layout changes.",
+        "Extended Codex progress and generated-protocol coverage for native planning, delegated work, review and compaction completion.",
+        "Documented simple host, sandbox-isolated and multi-user startup with manual steps and Codex-assisted deployment using the owner's existing login cache.",
+        "Added a separate Codex/agy proxy-domain and troubleshooting guide, plus isolated development and worker-image validation guidance."
+      ],
+      "rawMarkdown": "## Version 2 - 2026-12-07\n\n\nAntigravity ACP and shared agent controls, with reliable follow-ups and clearer deployment choices.\n\n- Added native Antigravity ACP sessions with streamed replies, tools, plans, images, approvals, structured forms and capability-driven model/thinking/mode settings.\n- Unified new-session defaults and conversation settings across Codex, Claude Code and Antigravity, with separate saved preferences for each agent.\n- Aligned Codex and Antigravity composers around steer, queue, independent BTW and stop-and-send; replacements wait for native cancellation.\n- Persisted ACP queues and native side conversations, with editable paused queues, isolated side context, same-child recovery and individual confirmation of uncertain delivery.\n- Added Antigravity Default/YOLO approvals, manual sleep and automatic continuation of the same native session with saved configuration.\n- Reduced conversation and Coder visual density, initially limited web sources to three links, and improved tool progress, mobile popup bounds and draft retention during sends or responsive layout changes.\n- Extended Codex progress and generated-protocol coverage for native planning, delegated work, review and compaction completion.\n- Documented simple host, sandbox-isolated and multi-user startup with manual steps and Codex-assisted deployment using the owner's existing login cache.\n- Added a separate Codex/agy proxy-domain and troubleshooting guide, plus isolated development and worker-image validation guidance."
+    },
+    {
       "version": 1,
       "date": "2026-08-01",
-      "summary": "Hapla introduces a Web-first workspace for Codex CLI and Claude Code with responsive Normal and Coder modes.",
+      "summary": "Initial Hapla Web 1.0.0 release.",
       "changes": [
-        "Dynamic model and reasoning-effort catalogs from each installed CLI",
-        "Custom per-session environment variables for compatible API providers",
-        "Coder workspace with terminal, file browser, and media previews",
-        "Interactive Skills powered by Codex App Server and MCP Apps",
-        "Responsive image and video galleries for desktop and phone browsers"
+        "Rebuilt the Web client around Codex CLI and Claude Code only.",
+        "Added live CLI model, reasoning-effort, and permission catalogs.",
+        "Added per-session environment variables for compatible model gateways.",
+        "Added Normal and Coder workspaces with lazy terminal, file, and tool views.",
+        "Added responsive image, video, audio, and PDF previews.",
+        "Added CLI Skill management and sandboxed interactive Skill workspaces.",
+        "Added phone-browser layouts, input history, dynamic preload, and resource release boundaries."
       ],
-      "rawMarkdown": "## Hapla 1 - 2026-08-01\n\nHapla introduces a Web-first workspace for Codex CLI and Claude Code with responsive Normal and Coder modes.\n\n- Dynamic model and reasoning-effort catalogs from each installed CLI\n- Custom per-session environment variables for compatible API providers\n- Coder workspace with terminal, file browser, and media previews\n- Interactive Skills powered by Codex App Server and MCP Apps\n- Responsive image and video galleries for desktop and phone browsers"
+      "rawMarkdown": "## Version 1 - 2026-08-01\n\n\nInitial Hapla Web 1.0.0 release.\n\n- Rebuilt the Web client around Codex CLI and Claude Code only.\n- Added live CLI model, reasoning-effort, and permission catalogs.\n- Added per-session environment variables for compatible model gateways.\n- Added Normal and Coder workspaces with lazy terminal, file, and tool views.\n- Added responsive image, video, audio, and PDF previews.\n- Added CLI Skill management and sandboxed interactive Skill workspaces.\n- Added phone-browser layouts, input history, dynamic preload, and resource release boundaries."
     }
   ],
-  "latestVersion": 1
+  "latestVersion": 2
 }

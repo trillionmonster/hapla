@@ -56,4 +56,4 @@ if (violations.length > 0) {
   process.exit(1);
 }
 
-console.log('Source boundaries: Codex + Claude only; no obsolete executable paths.');
+console.log('Source boundaries: Codex + Claude + Antigravity ACP; no obsolete executable paths.');

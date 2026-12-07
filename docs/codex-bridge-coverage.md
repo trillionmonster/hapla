@@ -67,11 +67,35 @@ recovery behavior, commands, and branch semantics.
 | Image generation | First-class generated media path |
 | Plan and reasoning | Thinking text through provider events or completed v2 items |
 | Dynamic tool call | Generic tool card; execution is rejected because Hapla advertises none |
-| Collaboration and subagent activity | Existing subagent envelopes plus a generic v2 tool-card fallback |
-| Web search, image view, sleep | Generic v2 tool-card fallback |
-| Review mode and compaction | Service events |
+| Collaboration and subagent activity | Dedicated task, model, agent-state and result views; detailed activity stays in Coder mode |
+| Web search | Query and safe HTTP(S) source links; opaque future results remain in the raw protocol |
+| Image view, sleep | Generic v2 tool-card fallback |
+| Proposed plan | Ordinary visible answer in both workspace modes |
+| `turn/plan/updated` | One durable step list per turn, revised in place |
+| Review mode and compaction | Native operations with visible review results and completion events |
 
 Previously, every unknown `item/*` notification returned early and disappeared. The App Server client now emits a `codex_item` fallback, and the session mapper turns completed text items, service transitions, and remaining tool-like items into Web-visible envelopes.
+
+## Native conversation actions
+
+The follow-up toolbar's session menu exposes code review and context compaction.
+Reviews can target uncommitted changes, a base branch, a commit, or custom
+instructions. These actions enter Hapla's durable input queue with an idempotent
+operation ID and the captured runtime/thread identity. They wait for the current
+turn, retain branch ownership, and use the same stop/completion barrier as other
+native turns. A successful enqueue is not reported as a completed review.
+
+`review/start` runs inline after `thread/settings/update` applies the queued
+review's model and permission settings to that thread. `thread/compact/start`
+preserves the existing configuration; its empty acknowledgement does not finish
+the operation. Both await the authoritative native `turn/completed` event.
+Native actions cannot be edited into ordinary prompts or injected as steering text.
+
+Agent status shown on a collaboration card is the snapshot returned by that
+operation. A completed spawn or wait call does not establish that its child tasks
+completed. See the [capability inventory](codex-capabilities.md) for remaining
+product gaps and the [acceptance runner](../scripts/acceptance/README.md#app-server-capability-regressions)
+for validation boundaries.
 
 ## Deliberately unadvertised optional capabilities
 

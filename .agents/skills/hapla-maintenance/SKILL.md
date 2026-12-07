@@ -26,6 +26,14 @@ description: 开发、迭代和维护当前 Hapla 项目，默认在 dev-hapla �
   stack/Compose 标签、完整配置文件列表、镜像、端口、卷和实际 bind mount。
   如果在线服务直接挂载待改源码，先准备独立开发 checkout/worktree，避免保存文件
   或构建产物触发在线环境变化。保留用户已有改动。
+  还必须检查宿主机上的 systemd 用户服务、daemon 和会话进程实际执行路径，不能仅检查容器挂载。
+  运行中的宿主 CLI 若来自当前 checkout，开发容器也不得挂载该 checkout 作为可写源码：
+  CLI 构建或单测的 globalSetup 会替换 `dist` 并触发正式 daemon 自动交接，
+  `KillMode=control-group` 还可能结束活动会话。先建立独立 worktree，复制当前源码改动，
+  排除所有安装凭据、`.runtime`、`node_modules` 和编译产物，再将 dev 三个服务的
+  `/repo` 与构建 context 全部改指独立 checkout；数据库、账号卷和端口仍保持 dev 专用。
+  已有 `.runtime/dev-hapla/dev-source.json` 时先核对并复用记录的开发源码位置，
+  不把后续构建重新指回正式源码目录。容器内 Git 元数据须能独立访问；必要时采用独立 clone。
 - 开发 stack 名固定为 `dev-hapla`。不存在时，在需要运行验证的开发任务中独立准备
   它的配置和资源；不接管其他 `dev-*` stack，不改名或复用在线部署。
   Compose 命令显式指定 `--project-name dev-hapla`、私有 env 和完整 `-f` 列表。
@@ -52,8 +60,19 @@ description: 开发、迭代和维护当前 Hapla 项目，默认在 dev-hapla �
 
 ## 按任务读取
 
+- Antigravity / agy / ACP 适配：读 [Antigravity ACP](../../../docs/antigravity-acp.md)。
+  区分 ACP v1 与历史内部 `acp` 消息；按握手能力开放原生方法，保留原生会话 ID、
+  配置项和审批 option ID。停止须取消待答请求并等待原生 prompt 终态；恢复不能静默新建。
+  开发中安装、登录和真实模型验收仍使用 dev 容器；用户明确授权宿主机安装原生 agy
+  或复制其登录态时，仅按授权处理该原生 CLI，不在宿主机运行 Hapla CLI，不写入共享元数据。
+  执行 `scripts/acceptance/antigravity-acp.mts`，覆盖审批、表单失败后保留回答、配置重试、
+  四种发送方式、队列编辑/暂停/恢复、取消终态屏障、旁问失败重试/隔离/独立停止及原生分支接续、刷新和原会话恢复；夹具结果与真实账号结果分别记录。
 - 开发、迭代、构建和调试：读 [开发环境](../../../docs/development.md)，遵守上述边界。
-- 配置、首次启动、部署失败：读 [一键部署](../../../docs/quickstart.md) 和
+- 配置、首次启动、部署失败：先读 [三种启动方式](../../../docs/startup-modes.md)，
+  区分个人宿主机、非 root Docker 沙箱与多用户独立执行器；推荐本人先登录 Codex 后，
+  在明确授权下仅导入本人的 auth.json 到本人执行器，不能复制其他人的状态或复用宿主 .hapla。
+  代理域名与网络排查维护在 [独立文档](../../../docs/agent-network-proxy.md)，主 README 仅留入口。
+  再读 [一键部署](../../../docs/quickstart.md) 和
   [配置参考](../../../docs/configuration.md)。维护实现是 `scripts/selfhost.cjs`、
   `scripts/lib/selfhost.cjs`；`deploy.sh` 和 pnpm 别名共用此实现。
 - 多实例、账号、执行器问题：读
@@ -76,6 +95,21 @@ description: 开发、迭代和维护当前 Hapla 项目，默认在 dev-hapla �
   登录验收通过真实 Nginx 执行根路径链接、表单 POST、Cookie 及回跳，核对浏览器
   外部协议和端口不丢失；不能用 Node 静态服务的结果替代正式 Nginx 链路。
   追问控件还应验收菜单键盘操作、队列编辑失败时保留输入、窄屏旁问不遮挡输入框及深色模式。
+  会话页视觉或工具记录修改执行 `conversation-style.mts`，核对正文与工具记录的统一背景及对齐、
+  搜索前三条与展开、命令输出滚动、浅深色和桌面/手机；重启后送达不明的消息单列待确认，
+  继续正常队列不得隐式重发这些消息，编辑草稿也不能代替逐条确认重发。
+  Agent 设置修改执行 `agent-settings.mts`，覆盖 ACP/Codex/Claude 的整组配置随会话与新建 Agent 切换，
+  新建页、会话设置和默认配置共用控件；ACP 首问前读取及应用真实原生选项，失败须保留草稿并复用待发送会话，
+  默认值按 Agent 独立保存。失败重试、刷新持久化及三种浏览器均需操作验证。
+  Antigravity 的执行权限支持 Default 与 YOLO；仅在执行器公布该能力时显示，
+  首问前等待权限 RPC 确认。验收原生 option ID 自动批准、待审批时启用 YOLO、
+  切回默认后恢复人工审批，以及刷新和原生会话恢复后权限一致。
+  ACP 休眠入口按原生接续能力显示，旧链接操作当前执行进程；实际点按休眠后从原链接
+  发消息，核验同一原生会话及最近保存的模型、思考和 YOLO，不能只用 SIGTERM 代替菜单验收。
+  提问框、四种发送方式、队列和旁聊由 Agent 共用；设置中不重复提供发送方式。
+  AGY 旁问使用原生 session/fork 与独立进程，按适配器实现及原生能力开放；停止并发送须等原生取消终态，不能让旧队列抢先。
+  队列和旁聊按稳定会话根 ID 私有持久化，送达不明逐条确认，不能随继续队列自动重放。
+  验收菜单切换失败保留选择、发送前原生确认、队列计数和手机触控；旁问按已实现能力显示，原生新分支仍按各 Agent 能力显示。
   横屏设置/历史面板还须核对实际边界位于页头和输入区之间，滚动到首项并实际修改控件，
   不能仅通过 DOM 值断言或截图文件存在判断未被裁剪。
   前端变更按 [浏览器操作验收](../../../scripts/acceptance/README.md#frontend-interaction-acceptance)
@@ -118,6 +152,13 @@ description: 开发、迭代和维护当前 Hapla 项目，默认在 dev-hapla �
   启动参数或页面配置相同不能代替原生生效值一致。
 - 协议或业务修复：读 [仓库结构](../../../docs/repository-layout.md)、
   [测试说明](../../../docs/testing.md)，按需再读对应功能文档。
+  App Server 能力扩展同时核对 [能力清单](../../../docs/codex-capabilities.md) 与
+  [桥接契约](../../../docs/codex-bridge-coverage.md)。Normal/Coder 只改变展示，
+  执行/规划使用原生 collaboration mode，不能混同权限。审查与上下文压缩进入持久队列，
+  保留运行时/分支归属、重复提交复用编号，并等待原生轮次终态；不得把压缩 ACK
+  或 spawn 调用完成当成任务完成。执行 `app-server-native.mts` 及
+  `app-server-capabilities.mts`，区分真实原生操作与确定性展示夹具，核验失败保留草稿、
+  重试、刷新、浅/深色及 Android/iPhone 模拟触控和横屏。
 - R2 交付或网关：读 [Cloudflare](../../../docs/cloudflare.md)。外部文件服务独立维护，
   下载 Worker 是实验集成，不能仅凭本地检查宣称公网提速。
 
@@ -166,6 +207,8 @@ Server 停止后进行，并保留原主密钥。只操作目标项目/服务，
 验证流程；不能用假 Docker 或模板校验代替真实上线健康结果。
 修改执行器镜像后，构建实际镜像并运行 `node scripts/worker-image-smoke.cjs IMAGE`；
 它不使用账号、不联网、不发模型请求，验证非 root 状态路径和原生 PTY。
+既有私有执行器的入口要求挂载账号或路径布局不同，使用同脚本的 `--existing-layout`；
+它覆盖入口并以非 root 身份使用临时目录，正式执行器仍保留原用户和挂载。
 
 代码变更在 dev 开发容器内运行相关包测试及构建；文档运行 `pnpm check:docs`，架构运行
 `pnpm check:boundaries`。协议检查要求快照对应的 Codex 版本，不能为消除版本差异

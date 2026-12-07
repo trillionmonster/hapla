@@ -22,8 +22,20 @@ ss -ltn
 Record the verified dev configuration paths and the live container IDs, start
 times, image IDs, and ports in ignored `.runtime/dev-hapla/` or `artifacts/`.
 Inspect only necessary fields; do not print credentials or full container environments.
-If live services bind-mount the source or build outputs being changed, use a
-separate development checkout/worktree before editing those paths.
+Also inspect host processes and systemd user services, including `ExecStart`,
+`MainPID`, `KillMode`, and the paths used by the daemon and session children.
+A host CLI can run directly from a checkout even when every production container
+has no source mount. CLI builds and the unit-test global setup replace `dist`;
+the daemon detects a different build and starts a replacement. A systemd unit
+using `KillMode=control-group` can then terminate active session children.
+
+If a live container or host process uses this checkout or its build outputs,
+create an independent development worktree before editing or building. Carry
+across current tracked and untracked source changes, excluding private runtime
+state, credentials, dependencies and build output. Point every dev `/repo` mount
+and build context at that worktree, retain the existing isolated dev volumes and
+ports, and install dependencies inside the dev container. Verify the host daemon
+PID and original CLI output hash remain unchanged across a dev build.
 
 The Docker project name must be exactly `dev-hapla`. Other `dev-*` projects have
 their own owners and are not substitutes. The one-click wrapper prefixes named
@@ -75,6 +87,12 @@ debug Hapla CLI inside dev containers. Do not install/link Hapla or run
 management, and documentation/configuration checks that do not start Hapla are
 allowed. If Docker is unavailable, finish static work and report runtime checks
 as blocked; keep the CLI in Docker.
+
+When exporting Web for the dev same-origin proxy, clear the CLI's internal API
+address for that build process: `HAPLA_SERVER_URL= EXPO_PUBLIC_HAPLA_SERVER_URL= pnpm web:build`.
+The browser then uses its own origin. Keep `HAPLA_SERVER_URL=http://server:3005`
+for the CLI runtime; embedding Docker's `server` hostname in browser assets can
+cause cross-origin authentication failures even when container health checks pass.
 
 For source development, prepare a dev container with Node.js 22+, pnpm 10.11.0,
 the current checkout, development dependencies, and a compiler toolchain for

@@ -20,7 +20,7 @@ import packageJson from '../../package.json';
 /**
  * Backend flavor identifier for session metadata.
  */
-export type BackendFlavor = 'claude' | 'codex';
+export type BackendFlavor = 'claude' | 'codex' | 'antigravity';
 
 /**
  * Options for creating session metadata.

@@ -6,6 +6,8 @@ import { StyleSheet,  useUnistyles } from 'react-native-unistyles';
 import { storage } from '@/sync/storage';
 import { useRequestSubmission } from '@/hooks/useRequestSubmission';
 import { t } from '@/text';
+const AcpPermission = React.lazy(() => import('./AcpPermission').then(module => ({ default: module.AcpPermission })));
+const AcpElicitation = React.lazy(() => import('./AcpElicitation').then(module => ({ default: module.AcpElicitation })));
 
 interface PermissionFooterProps {
     permission: {
@@ -29,6 +31,9 @@ export const PermissionFooter: React.FC<PermissionFooterProps> = ({ permission, 
     const [loadingAllEdits, setLoadingAllEdits] = useState(false);
     const [loadingBypass, setLoadingBypass] = useState(false);
     const [loadingForSession, setLoadingForSession] = useState(false);
+
+    if (toolName === 'AcpPermission') return <React.Suspense fallback={null}><AcpPermission sessionId={sessionId} permission={permission} input={toolInput} /></React.Suspense>;
+    if (toolName === 'AcpElicitation') return <React.Suspense fallback={null}><AcpElicitation sessionId={sessionId} permission={permission} input={toolInput} /></React.Suspense>;
     
     // Check if this is a Codex session - check both metadata.flavor and tool name prefix
     const isCodex = metadata?.flavor === 'codex' || toolName.startsWith('Codex');

@@ -350,11 +350,11 @@ try {
       const p = page.getByLabel('会话设置面板', { exact: true });
       await p.waitFor();
       assert((await p.boundingBox())!.width <= 421);
-      await page.getByLabel('输出详略', { exact: true }).selectOption('low');
+      await page.getByLabel('回复长度', { exact: true }).selectOption('low');
       await dismiss();
       await page.reload();
       await page.getByRole('button', { name: 'Open session settings', exact: true }).click();
-      assert.equal(await page.getByLabel('输出详略', { exact: true }).inputValue(), 'low');
+      assert.equal(await page.getByLabel('回复长度', { exact: true }).inputValue(), 'low');
       await shot('02-settings');
       await dismiss();
     });
@@ -1041,7 +1041,7 @@ try {
     }
     await test('24 Plan setting → real request_user_input → UI answer → provider continues', async () => {
       await page.getByRole('button', { name: 'Open session settings' }).click();
-      await page.getByLabel('Codex 工作模式', { exact: true }).selectOption('plan');
+      await page.getByLabel('工作模式', { exact: true }).selectOption('plan');
       await dismiss();
       await send(
         `Use the request_user_input tool now. Ask one question id=color, header=Color, question="Choose the acceptance color", with options "Blue" (description Blue mode) and "Green" (description Green mode). Do not answer it yourself and do not ask in plain text. After the user answers, reply exactly COLOR_<chosen label>_${run}.`,
@@ -1062,7 +1062,7 @@ try {
       await idle();
       await shot('24-question-choice');
       await page.getByRole('button', { name: 'Open session settings' }).click();
-      await page.getByLabel('Codex 工作模式', { exact: true }).selectOption('default');
+      await page.getByLabel('工作模式', { exact: true }).selectOption('default');
       await dismiss();
     });
     await test('25 slash queue and BTW → correct destinations and no main interruption', async () => {
@@ -1349,7 +1349,7 @@ try {
       await panel.waitFor();
       const b = await panel.boundingBox();
       assert(b && b.x >= 0 && b.x + b.width <= page.viewportSize()!.width + 1 && b.y >= 0);
-      await page.getByLabel('输出详略', { exact: true }).selectOption('low');
+      await page.getByLabel('回复长度', { exact: true }).selectOption('low');
       assert(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         'Settings backdrop makes phone page scroll horizontally',
@@ -1359,7 +1359,7 @@ try {
       assert.equal(await composer().inputValue(), '设置前保留的草稿🙂');
       await page.reload();
       await mobileAction('Open session settings');
-      assert.equal(await page.getByLabel('输出详略', { exact: true }).inputValue(), 'low');
+      assert.equal(await page.getByLabel('回复长度', { exact: true }).inputValue(), 'low');
       await closeSettings();
       await composer().fill('');
     });
@@ -1582,7 +1582,7 @@ try {
     });
     await test('14 phone Plan select → native structured question → tap option → provider continues', async () => {
       await mobileAction('Open session settings');
-      await page.getByLabel('Codex 工作模式', { exact: true }).selectOption('plan');
+      await page.getByLabel('工作模式', { exact: true }).selectOption('plan');
       await closeSettings();
       await send(
         `Use request_user_input now. Ask a question id=color header=Color question="Choose a color" with options Blue and Green. Wait for the answer. Then reply exactly ANSWERED_${run}.`,
@@ -1602,7 +1602,7 @@ try {
       await latestAnswer('ANSWERED_' + run);
       await idle();
       await mobileAction('Open session settings');
-      await page.getByLabel('Codex 工作模式', { exact: true }).selectOption('default');
+      await page.getByLabel('工作模式', { exact: true }).selectOption('default');
       await closeSettings();
       await shot('14-phone-question');
     });

@@ -22,5 +22,8 @@ export function shouldShowToolInNormalMode(tool: ToolCall | null | undefined): b
         || tool.name === 'file'
         || tool.name === 'CodexImageGeneration'
         || tool.name === 'CodexImageGenerationError'
+        || tool.name === 'CodexPlan'
+        || tool.name === 'CodexCollabAgentToolCall'
+        || tool.name === 'CodexWebSearch'
         || hasInteractiveApp(tool);
 }

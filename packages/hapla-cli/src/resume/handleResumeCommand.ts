@@ -38,8 +38,9 @@ export function parseResumeCommandArgs(args: string[]): { showHelp: boolean; ses
     };
 }
 
-function resolveFlavor(metadata: Metadata): 'codex' | 'claude' | null {
+function resolveFlavor(metadata: Metadata): 'codex' | 'claude' | 'antigravity' | null {
     const flavor = metadata.flavor?.toLowerCase();
+    if (flavor === 'antigravity') return 'antigravity';
     if (flavor === 'codex' || flavor === 'gpt' || flavor === 'openai' || metadata.codexThreadId) {
         return 'codex';
     }
@@ -57,6 +58,13 @@ export function buildResumeLaunch(session: ResumableHaplaSession, options: Resum
     const { metadata } = session;
     const flavor = resolveFlavor(metadata);
     const spec = metadata.launchSpecId ? readRuntimeLaunchSpec(metadata.launchSpecId) : undefined;
+
+    if (flavor === 'antigravity') {
+        if (!metadata.acp?.sessionId) throw new Error('Antigravity session is missing its native ACP ID.');
+        const args = ['antigravity', ...(spec?.args ?? []), '--resume', metadata.acp.sessionId];
+        if (options.startedBy) args.push('--started-by', options.startedBy);
+        return { cwd: metadata.path, args, env: continuationEnvironment(session) };
+    }
 
     if (flavor === 'codex') {
         if (!metadata.codexThreadId) {
@@ -110,7 +118,8 @@ export function buildTransparentContinuationLaunch(
         throw new Error(`Hapla session ${session.id} uses unsupported flavor "${session.metadata.flavor ?? 'unknown'}".`);
     }
     if (
-        (flavor === 'codex' && session.metadata.codexThreadId)
+        (flavor === 'antigravity' && session.metadata.acp?.sessionId)
+        || (flavor === 'codex' && session.metadata.codexThreadId)
         || (flavor === 'claude' && session.metadata.claudeSessionId)
     ) {
         return buildResumeLaunch(session, options);

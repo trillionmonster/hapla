@@ -29,8 +29,25 @@ describe('durable Codex follow-up queue', () => {
         expect(recovered.snapshot()).toMatchObject({ paused: true, items: [{ id: 'a', message: 'create file' }] });
         const controller = new AbortController(); const waiting = recovered.waitForMessagesAndGetAsString(controller.signal); controller.abort();
         expect(await waiting).toBeNull();
-        recovered.start(); expect((await recovered.waitForMessagesAndGetAsString())?.id).toBe('a'); recovered.acknowledge('a');
+        recovered.start('a'); expect((await recovered.waitForMessagesAndGetAsString())?.id).toBe('a'); recovered.acknowledge('a');
         expect(new CodexInputQueue<string>(String, file).has('a')).toBe(true);
+    });
+    it('resumes ordinary queued work without replaying an input with unknown delivery after a crash', async () => {
+        const { queue: q, file } = queue();
+        q.push('possibly already executed', 'default', 'uncertain');
+        await q.waitForMessagesAndGetAsString();
+        q.push('next queued task', 'default', 'next');
+        const recovered = new CodexInputQueue<string>(String, file);
+        expect(recovered.snapshot().items[0]).toMatchObject({ id: 'uncertain', recoveryRequired: true });
+        recovered.start();
+        expect((await recovered.waitForMessagesAndGetAsString())?.id).toBe('next'); recovered.acknowledge('next');
+        recovered.update('uncertain', 0, 'reviewed draft');
+        const abort = new AbortController(); const pending = recovered.waitForMessagesAndGetAsString(abort.signal); abort.abort();
+        expect(await pending).toBeNull();
+        recovered.start('uncertain');
+        expect((await recovered.waitForMessagesAndGetAsString())?.message).toBe('reviewed draft');
+        recovered.acknowledge('uncertain');
+        expect(new CodexInputQueue<string>(String, file).snapshot().items).toEqual([]);
     });
     it('holds steer submissions until acknowledged and pauses failed delivery for an explicit retry', async () => {
         const { queue: q } = queue();

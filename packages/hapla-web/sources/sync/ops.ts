@@ -196,7 +196,7 @@ export interface SpawnSessionOptions {
     directory: string;
     approvedNewDirectoryCreation?: boolean;
     token?: string;
-    agent?: 'codex' | 'claude';
+    agent?: 'codex' | 'claude' | 'antigravity';
     environmentVariables?: Record<string, string>;
 }
 
@@ -204,7 +204,7 @@ export interface ResumeSessionOptions {
     machineId: string;
     sessionId: string;
     conversationId: string;
-    metadata: Pick<Metadata, 'path' | 'flavor' | 'codexThreadId' | 'claudeSessionId' | 'conversationRootSessionId' | 'codexBranches' | 'activeCodexBranchId' | 'launchSpecId' | 'executionConfiguration'>;
+    metadata: Pick<Metadata, 'path' | 'flavor' | 'codexThreadId' | 'acp' | 'claudeSessionId' | 'conversationRootSessionId' | 'codexBranches' | 'activeCodexBranchId' | 'launchSpecId' | 'executionConfiguration'>;
 }
 
 export async function machineStopSession(machineId: string, sessionId: string): Promise<void> {
@@ -231,7 +231,7 @@ export async function machineSpawnNewSession(options: SpawnSessionOptions): Prom
             directory: string
             approvedNewDirectoryCreation?: boolean,
             token?: string,
-            agent?: 'codex' | 'claude',
+            agent?: 'codex' | 'claude' | 'antigravity',
             environmentVariables?: Record<string, string>,
         }>(
             machineId,

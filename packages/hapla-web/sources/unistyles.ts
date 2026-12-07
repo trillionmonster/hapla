@@ -93,3 +93,12 @@ const setRootBackgroundColor = () => {
 
 // Set initial background color
 setRootBackgroundColor();
+
+// Inline navigation shells can retain their first background during adaptive
+// changes. Keep the browser/native root consistent with the current scheme.
+Appearance.addChangeListener(({ colorScheme }) => {
+    if (!UnistylesRuntime.hasAdaptiveThemes) return;
+    const color = colorScheme === 'dark' ? appThemes.dark.colors.groupped.background : appThemes.light.colors.groupped.background;
+    UnistylesRuntime.setRootViewBackgroundColor(color);
+    void SystemUI.setBackgroundColorAsync(color);
+});

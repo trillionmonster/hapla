@@ -38,7 +38,7 @@ import { resumeExistingThread } from './resumeExistingThread';
 import { emitReadyIfIdle } from './emitReadyIfIdle';
 import { getCodexInputItemsAsync, getUserMessageImages, getUserMessageText } from '@/utils/userMessageContent';
 import { prepareGeneratedMediaArtifact } from './generatedImageUploads';
-import { createEnvelope, isCodexTurnRunning, reduceCodexRuntimeEvent, type CodexRuntimeState } from '@hapla/wire';
+import { createEnvelope, isCodexTurnRunning, reduceCodexRuntimeEvent, codexThreadOperationRequestSchema, type CodexThreadOperation, type CodexRuntimeState } from '@hapla/wire';
 import { detectCodexVersion, discoverCodexModels, mapCodexModelsToMetadata } from './modelDiscovery';
 import type { InputItem } from './codexAppServerTypes';
 import { discoverInteractiveSkillServers } from '@/skills/interactiveSkillManifest';
@@ -120,6 +120,7 @@ export async function runCodex(opts: {
         verbosity?: 'low' | 'medium' | 'high' | null;
         serviceTier?: string | null;
         collaborationMode?: 'default' | 'plan';
+        nativeOperation?: CodexThreadOperation;
     }
 
     //
@@ -205,9 +206,10 @@ export async function runCodex(opts: {
         effort: mode.effort,
         verbosity: mode.verbosity, serviceTier: mode.serviceTier, collaborationMode: mode.collaborationMode,
         branchId: mode.branchId,
+        nativeOperation: mode.nativeOperation,
     }), join(configuration.haplaHomeDir, 'codex-inputs', `${session.getMetadata()?.conversationRootSessionId ?? session.sessionId}.json`), () => {
         const { paused, items, receipts } = messageQueue.snapshot();
-        session.updateAgentState(state => ({ ...state, codexInputs: { paused, receipts, items: items.map(({ id, message, revision, createdAt, error }) => ({ id, message, revision, createdAt, error })) } }));
+        session.updateAgentState(state => ({ ...state, codexInputs: { paused, receipts, items: items.map(({ id, message, revision, createdAt, error, recoveryRequired }) => ({ id, message, revision, createdAt, error, recoveryRequired })) } }));
     });
     let inputSubmission: Promise<void> = Promise.resolve();
     let mainTurnInputText = '';
@@ -671,6 +673,30 @@ export async function runCodex(opts: {
         };
     });
 
+    session.rpcHandlerManager.registerHandler('codex-thread-operation', async (raw: unknown) => {
+        const params = codexThreadOperationRequestSchema.parse(raw);
+        // A retried acknowledgement must never submit the operation twice.
+        if (messageQueue.has(params.id)) return { queued: true, id: params.id };
+        await waitForCodexThread();
+        if (params.epoch !== getCodexRuntime()?.epoch || params.threadId !== client.threadId) {
+            throw new Error('会话或分支已变化，请刷新后重新操作');
+        }
+        const values = session.getMetadata()?.executionConfiguration?.values;
+        const label = params.action.operation === 'compact' ? '压缩上下文' : '代码审查';
+        messageQueue.push(label, {
+            permissionMode: values?.permissionMode ?? currentPermissionMode,
+            model: values && 'model' in values ? values.model : currentModel,
+            effort: values && 'effort' in values ? values.effort : currentEffort,
+            verbosity: values && 'verbosity' in values ? values.verbosity : currentVerbosity,
+            serviceTier: values && 'serviceTier' in values ? values.serviceTier : currentServiceTier,
+            collaborationMode: values?.collaborationMode ?? currentCollaborationMode,
+            branchId: activeCodexBranchId,
+            nativeOperation: params.action,
+        }, params.id);
+        sleepBarrier.noteInput();
+        return { queued: true, id: params.id };
+    });
+
     session.rpcHandlerManager.registerHandler('codex-thread-fork-current', async (params: any) => {
         await waitForCodexThread();
         const parentId = activeCodexBranchId;
@@ -862,7 +888,7 @@ export async function runCodex(opts: {
         reset: threadId => permissionHandler.resetThread(threadId),
         changed: chats => session.updateAgentState(state => ({ ...state, codexSideChats: chats })),
     });
-    session.updateAgentState(state => ({ ...state, codexSideChats: sideChats!.snapshot(), codexInputs: { ...messageQueue.snapshot(), items: messageQueue.snapshot().items.map(({ id, message, revision, createdAt, error }) => ({ id, message, revision, createdAt, error })) } }));
+    session.updateAgentState(state => ({ ...state, codexSideChats: sideChats!.snapshot(), codexInputs: { ...messageQueue.snapshot(), items: messageQueue.snapshot().items.map(({ id, message, revision, createdAt, error, recoveryRequired }) => ({ id, message, revision, createdAt, error, recoveryRequired })) } }));
     session.rpcHandlerManager.registerHandler('codex-side-send', async (params: any) => {
         if (typeof params?.id !== 'string' || typeof params?.text !== 'string' || params.text.length > 128 * 1024) throw new Error('无效的旁问');
         await waitForCodexThread();
@@ -883,6 +909,7 @@ export async function runCodex(opts: {
             case 'update': {
                 if (typeof params.text !== 'string' || !params.text.trim() || params.text.length > 128 * 1024) throw new Error('无效的队列内容');
                 const item = messageQueue.get(params.id, params.revision);
+                if (item.mode.nativeOperation) throw new Error('原生会话操作不能改成消息；可删除后重新选择操作');
                 messageQueue.hold(item.id);
                 try {
                     await session.sendSessionProtocolMessage(createEnvelope('user', { t: 'text', text: params.text,
@@ -900,6 +927,10 @@ export async function runCodex(opts: {
             case 'inject': {
                 const item = messageQueue.get(params.id, params.revision);
                 if (item.mode.branchId && item.mode.branchId !== activeCodexBranchId) throw new Error('这条排队消息属于其他分支，请切换到对应分支后发送');
+                if (item.mode.nativeOperation) {
+                    messageQueue.start(item.id);
+                    break;
+                }
                 if (client.turnId) {
                     messageQueue.hold(item.id);
                     try {
@@ -1371,6 +1402,21 @@ export async function runCodex(opts: {
                         }],
                         currentModelCode: startedThread.model,
                     }));
+                }
+
+                if (message.mode.nativeOperation) {
+                    hasUnsubmittedInput = false;
+                    activeSourceMessageId = undefined;
+                    mainTurnInputText = '';
+                    const result = await client.sendTurnContentAndWait([], {
+                        nativeOperation: message.mode.nativeOperation,
+                        model: message.mode.model, effort: message.mode.effort,
+                        verbosity: message.mode.verbosity, serviceTier: message.mode.serviceTier,
+                        collaborationMode: message.mode.collaborationMode,
+                        approvalPolicy: executionPolicy.approvalPolicy, sandbox: executionPolicy.sandbox,
+                    });
+                    if (message.id) messageQueue.acknowledge(message.id, result.aborted ? 'interrupted' : 'completed');
+                    continue;
                 }
 
                 const mediaOptions = { workspaceRoot: process.cwd(), threadId: client.threadId };

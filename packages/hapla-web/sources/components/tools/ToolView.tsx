@@ -12,7 +12,7 @@ import { ToolError } from './ToolError';
 import { knownTools } from '@/components/tools/knownTools';
 import { Metadata } from '@/sync/storageTypes';
 import { useRouter } from 'expo-router';
-import { PermissionFooter } from './PermissionFooter';
+const PermissionFooter = React.lazy(() => import('./PermissionFooter').then(module => ({ default: module.PermissionFooter })));
 import { parseToolUseError } from '@/utils/toolErrorParser';
 import { formatMCPTitle } from './views/MCPToolView';
 import { t } from '@/text';
@@ -31,8 +31,12 @@ interface ToolViewProps {
 export const ToolView = React.memo<ToolViewProps>((props) => {
     const grouped = useGroupedArtifact();
     const { tool, onPress, sessionId, messageId } = props;
+    const progressTool = ['CodexPlan', 'CodexCollabAgentToolCall', 'CodexSubAgentActivity', 'CodexWebSearch'].includes(tool.name);
     const router = useRouter();
     const { theme } = useUnistyles();
+    const [commandExpanded, setCommandExpanded] = React.useState<boolean | null>(null);
+    const commandTool = tool.name === 'CodexBash' || tool.name === 'Bash';
+    const showCommand = commandExpanded ?? tool.state === 'error';
 
     // Create default onPress handler for navigation
     const handlePress = React.useCallback(() => {
@@ -91,6 +95,7 @@ export const ToolView = React.memo<ToolViewProps>((props) => {
 
     // Handle optional title and function type
     let toolTitle = tool.name;
+    if (tool.name === 'AcpTool' || tool.name === 'AcpPermission') toolTitle = tool.input?.title ?? tool.description ?? 'Antigravity';
     
     // Special handling for MCP tools
     if (tool.name.startsWith('mcp__')) {
@@ -122,6 +127,9 @@ export const ToolView = React.memo<ToolViewProps>((props) => {
         }
     }
     
+    // The ACP interaction footer already renders the user-facing request.
+    if (tool.name === 'AcpPermission' || tool.name === 'AcpElicitation') minimal = true;
+
     // Special handling for CodexBash to determine icon based on parsed_cmd
     if (tool.name === 'CodexBash' && tool.input?.parsed_cmd && Array.isArray(tool.input.parsed_cmd) && tool.input.parsed_cmd.length > 0) {
         const parsedCmd = tool.input.parsed_cmd[0];
@@ -177,52 +185,27 @@ export const ToolView = React.memo<ToolViewProps>((props) => {
     }
 
     return (
-        <View style={styles.container}>
-            {isPressable ? (
-                <TouchableOpacity style={styles.header} onPress={handlePress} activeOpacity={0.8}>
-                    <View style={styles.headerLeft}>
-                        <View style={styles.iconContainer}>
-                            {icon}
-                        </View>
-                        <View style={styles.titleContainer}>
-                            <Text style={styles.toolName} numberOfLines={1}>{toolTitle}{status ? <Text style={styles.status}>{` ${status}`}</Text> : null}</Text>
-                            {description && (
-                                <Text style={styles.toolDescription} numberOfLines={1}>
-                                    {description}
-                                </Text>
-                            )}
-                        </View>
-                        {tool.state === 'running' && tool.name !== 'file' && (
-                            <View style={styles.elapsedContainer}>
-                                <ElapsedView from={tool.createdAt} />
-                            </View>
-                        )}
-                        {statusIcon}
+        <View style={[styles.container, progressTool && styles.progressContainer]} {...(Platform.OS === 'web' ? { dataSet: { haplaTool: tool.name } } : {})}>
+            <TouchableOpacity style={[styles.header, progressTool && styles.progressHeader]}
+                accessibilityRole="button" accessibilityLabel={commandTool ? `${showCommand ? '收起' : '展开'}命令详情` : undefined}
+                accessibilityState={commandTool ? { expanded: showCommand } : undefined}
+                {...(Platform.OS === 'web' && commandTool ? { 'aria-expanded': showCommand } : {})}
+                disabled={!commandTool && !isPressable}
+                onPress={commandTool ? () => setCommandExpanded(!showCommand) : handlePress} activeOpacity={0.8}>
+                <View style={styles.headerLeft}>
+                    <View style={styles.iconContainer}>{icon}</View>
+                    <View style={styles.titleContainer}>
+                        <Text style={[styles.toolName, progressTool && styles.progressTitle, commandTool && styles.commandTitle]} numberOfLines={1}>
+                            {commandTool && description ? description : toolTitle}
+                        </Text>
+                        {!commandTool && description && <Text style={styles.toolDescription} numberOfLines={1}>{description}</Text>}
                     </View>
-                </TouchableOpacity>
-            ) : (
-                <View style={styles.header}>
-                    <View style={styles.headerLeft}>
-                        <View style={styles.iconContainer}>
-                            {icon}
-                        </View>
-                        <View style={styles.titleContainer}>
-                            <Text style={styles.toolName} numberOfLines={1}>{toolTitle}{status ? <Text style={styles.status}>{` ${status}`}</Text> : null}</Text>
-                            {description && (
-                                <Text style={styles.toolDescription} numberOfLines={1}>
-                                    {description}
-                                </Text>
-                            )}
-                        </View>
-                        {tool.state === 'running' && tool.name !== 'file' && (
-                            <View style={styles.elapsedContainer}>
-                                <ElapsedView from={tool.createdAt} />
-                            </View>
-                        )}
-                        {statusIcon}
-                    </View>
+                    {status && <Text style={[styles.status, tool.state === 'error' && { color: theme.colors.textDestructive }]}>{status}</Text>}
+                    {tool.state === 'running' && <ElapsedView from={tool.createdAt} />}
+                    {statusIcon}
+                    {commandTool && <Ionicons name={showCommand ? 'chevron-down' : 'chevron-forward'} size={13} color={theme.colors.textSecondary} />}
                 </View>
-            )}
+            </TouchableOpacity>
 
             {/* Content area - either custom children or tool-specific view */}
             {(() => {
@@ -247,8 +230,10 @@ export const ToolView = React.memo<ToolViewProps>((props) => {
                     );
                 }
 
+                // Commands share the conversation's reading flow; expand their details in place.
+                if (commandTool && !showCommand) return null;
                 // Check if minimal first - minimal tools don't show content
-                if (minimal) {
+                if (minimal && !commandTool) {
                     return null;
                 }
 
@@ -304,7 +289,9 @@ export const ToolView = React.memo<ToolViewProps>((props) => {
             {/* Permission footer - always renders when permission exists to maintain consistent height */}
             {/* AskUserQuestion has its own Submit button UI - no permission footer needed */}
             {tool.permission && sessionId && tool.name !== 'AskUserQuestion' && (
+                <React.Suspense fallback={null}>
                 <PermissionFooter permission={tool.permission} sessionId={sessionId} toolName={tool.name} toolInput={tool.input} metadata={props.metadata} />
+                </React.Suspense>
             )}
         </View>
     );
@@ -322,32 +309,42 @@ const styles = StyleSheet.create((theme) => ({
         marginBottom: 8,
     },
     container: {
-        backgroundColor: theme.colors.surfaceHigh,
-        borderRadius: 8,
-        marginVertical: 4,
+        backgroundColor: 'transparent',
+        borderRadius: 0,
+        marginVertical: 2,
         overflow: 'hidden'
     },
+    progressContainer: {
+        backgroundColor: 'transparent',
+        marginVertical: 4,
+    },
+    progressHeader: { paddingBottom: 2 },
+    progressTitle: { fontSize: 13, fontWeight: '600' },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: 12,
-        backgroundColor: theme.colors.surfaceHighest,
+        paddingVertical: 8,
+        paddingHorizontal: 0,
+        backgroundColor: 'transparent',
+        minHeight: 36,
     },
     headerLeft: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
         flex: 1,
+        minWidth: 0,
     },
     iconContainer: {
-        width: 24,
-        height: 24,
+        width: 18,
+        height: 18,
         alignItems: 'center',
         justifyContent: 'center',
     },
     titleContainer: {
         flex: 1,
+        minWidth: 0,
     },
     elapsedContainer: {
         marginLeft: 8,
@@ -358,23 +355,21 @@ const styles = StyleSheet.create((theme) => ({
         fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
     },
     toolName: {
-        fontSize: theme.typography.label.fontSize,
+        fontSize: 13,
         fontWeight: '500',
         color: theme.colors.text,
     },
-    status: {
-        fontWeight: '400',
-        opacity: 0.3,
-        fontSize: theme.typography.body.fontSize,
-    },
+    commandTitle: { fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }), fontSize: 12, fontWeight: '400', color: theme.colors.textSecondary },
+    status: { fontWeight: '400', fontSize: 11, color: theme.colors.textSecondary, flexShrink: 0 },
     toolDescription: {
         fontSize: theme.typography.small.fontSize,
         color: theme.colors.textSecondary,
         marginTop: 2,
     },
     content: {
-        paddingHorizontal: 12,
-        paddingTop: 8,
+        paddingLeft: 26,
+        paddingRight: 0,
+        paddingTop: 2,
         overflow: 'visible'
     },
     interactiveLauncher: {

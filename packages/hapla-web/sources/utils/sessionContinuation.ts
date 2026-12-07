@@ -23,8 +23,9 @@ export type SessionContinuationOptions = {
     metadata?: Partial<ResumeSessionOptions['metadata']>;
 };
 
-export function continuationFlavor(session: Session): 'codex' | 'claude' | null {
+export function continuationFlavor(session: Session): 'codex' | 'claude' | 'antigravity' | null {
     const flavor = session.metadata?.flavor?.toLowerCase();
+    if (flavor === 'antigravity') return 'antigravity';
     if (
         flavor === 'codex'
         || flavor === 'gpt'
@@ -41,8 +42,9 @@ export function continuationFlavor(session: Session): 'codex' | 'claude' | null 
     return null;
 }
 
-function machineSupportsContinuation(machine: Machine, flavor: 'codex' | 'claude'): boolean {
+function machineSupportsContinuation(machine: Machine, flavor: 'codex' | 'claude' | 'antigravity'): boolean {
     if (!isMachineOnline(machine) || !machine.metadata?.resumeSupport?.rpcAvailable) return false;
+    if (flavor === 'antigravity') return machine.metadata.cliAvailability?.antigravity === true;
     return machine.metadata.cliAvailability?.[flavor] !== false;
 }
 

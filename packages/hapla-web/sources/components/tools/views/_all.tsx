@@ -38,8 +38,13 @@ const [BashViewFull, loadBashViewFull] = lazyNamed(() => import('./BashViewFull'
 const [EditViewFull, loadEditViewFull] = lazyNamed(() => import('./EditViewFull'), 'EditViewFull');
 const [MultiEditViewFull, loadMultiEditViewFull] = lazyNamed(() => import('./MultiEditViewFull'), 'MultiEditViewFull');
 const [FileArtifactView, loadFileArtifactView] = lazyNamed(() => import('./FileArtifactView'), 'FileArtifactView');
+const [CodexProgressView, loadCodexProgressView] = lazyNamed(() => import('./CodexProgressView'), 'CodexProgressView');
 
 const toolViewRegistry: Record<string, { component: ToolViewComponent; load: ToolLoader }> = {
+    CodexPlan: { component: CodexProgressView, load: loadCodexProgressView },
+    CodexCollabAgentToolCall: { component: CodexProgressView, load: loadCodexProgressView },
+    CodexSubAgentActivity: { component: CodexProgressView, load: loadCodexProgressView },
+    CodexWebSearch: { component: CodexProgressView, load: loadCodexProgressView },
     file: { component: FileArtifactView, load: loadFileArtifactView },
     Edit: { component: EditView, load: loadEditView },
     Bash: { component: BashView, load: loadBashView },

@@ -136,7 +136,7 @@ const stylesheet = StyleSheet.create((theme) => ({
         marginHorizontal: 12,
         borderRadius: 14,
         overflow: 'hidden',
-        backgroundColor: theme.colors.surface,
+        backgroundColor: Platform.OS === 'web' ? 'var(--colors-surface)' : theme.colors.surface,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: theme.colors.divider,
     },
@@ -146,16 +146,16 @@ const stylesheet = StyleSheet.create((theme) => ({
         paddingRight: 8,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: theme.colors.surface,
+        backgroundColor: Platform.OS === 'web' ? 'var(--colors-surface)' : theme.colors.surface,
     },
     sessionRowCompact: {
         minHeight: 64,
     },
     sessionRowSelected: {
-        backgroundColor: theme.colors.surfaceSelected,
+        backgroundColor: Platform.OS === 'web' ? 'var(--colors-surface-selected)' : theme.colors.surfaceSelected,
     },
     sessionRowPressed: {
-        backgroundColor: theme.colors.surfacePressed,
+        backgroundColor: Platform.OS === 'web' ? 'var(--colors-surface-pressed)' : theme.colors.surfacePressed,
     },
     rowDivider: {
         borderBottomWidth: StyleSheet.hairlineWidth,
@@ -539,6 +539,7 @@ const SessionRow = React.memo(function SessionRow({
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${session.name}, ${agent}, ${presentation.label}`}
+                testID="session-list-row"
                 accessibilityState={{ selected }}
                 onPress={openSession}
                 onHoverIn={Platform.OS === 'web' ? prefetchSession : undefined}

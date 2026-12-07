@@ -841,9 +841,12 @@ export function reducer(state: ReducerState, messages: NormalizedMessage[], agen
                         // Update existing message with tool execution details
                         const message = state.messages.get(existingMessageId);
                         if (message?.tool) {
+                            const mutablePlan = message.tool.name === 'CodexPlan';
+                            if (mutablePlan && msg.createdAt < (message.tool.updatedAt ?? message.tool.createdAt)) continue;
                             message.realID = msg.id;
                             message.meta = { ...message.meta, ...msg.meta };
-                            message.tool.input = mergeToolInputs(message.tool.input, c.input);
+                            message.tool.input = mutablePlan ? c.input : mergeToolInputs(message.tool.input, c.input);
+                            if (mutablePlan) message.tool.updatedAt = msg.createdAt;
                             message.tool.description = c.description;
                             message.tool.startedAt = msg.createdAt;
                             // If permission was approved and shown as completed (no tool), now it's running
@@ -871,6 +874,7 @@ export function reducer(state: ReducerState, messages: NormalizedMessage[], agen
                             completedAt: null,
                             description: c.description,
                             result: undefined,
+                            ...(c.name === 'CodexPlan' ? { updatedAt: msg.createdAt } : {}),
                         };
 
                         // Add permission info if found
@@ -937,7 +941,9 @@ export function reducer(state: ReducerState, messages: NormalizedMessage[], agen
                         continue;
                     }
 
-                    if (message.tool.state !== 'running' && !message.tool.completedByTurn) {
+                    const mutablePlan = message.tool.name === 'CodexPlan';
+                    if (mutablePlan && msg.createdAt < (message.tool.updatedAt ?? message.tool.createdAt)) continue;
+                    if (message.tool.state !== 'running' && !message.tool.completedByTurn && !mutablePlan) {
                         continue;
                     }
                     if (!matchesToolResultScope(message, msg)) continue;
@@ -945,6 +951,7 @@ export function reducer(state: ReducerState, messages: NormalizedMessage[], agen
                     // Update tool state and result
                     message.tool.state = c.is_error ? 'error' : 'completed';
                     message.tool.result = c.content;
+                    if (mutablePlan) message.tool.updatedAt = msg.createdAt;
                     message.tool.completedAt = msg.createdAt;
                     recordToolCompletionSource(message.tool, c.content);
 

@@ -12,6 +12,7 @@ const agentAssets = {
 export function sessionAgentLabel(flavor: string | null): string {
     if (flavor === 'codex') return 'Codex';
     if (flavor === 'claude') return 'Claude';
+    if (flavor === 'antigravity') return 'Antigravity';
     return 'Agent';
 }
 

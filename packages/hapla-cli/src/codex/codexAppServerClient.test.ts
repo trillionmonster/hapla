@@ -169,6 +169,56 @@ describe('CodexAppServerClient sandbox integration', () => {
         return { client, proc, requests, events, notify, complete };
     }
 
+    it('waits for authoritative compaction completion after the immediate empty acknowledgement', async () => {
+        const { client, requests, notify, complete } = await runningClient((msg, stdout) => {
+            if (msg.method === 'thread/compact/start') queueMicrotask(() => pushJsonLine(stdout, { id: msg.id, result: {} }));
+        });
+        let ended = false;
+        const operation = client.sendTurnContentAndWait([], { nativeOperation: { operation: 'compact' }, verbosity: 'high', model: 'unused-model', collaborationMode: 'plan' }).then(result => { ended = true; return result; });
+        await waitFor(() => requests.some(request => request.method === 'thread/compact/start'));
+        expect(ended).toBe(false);
+        notify('turn/started', { threadId: 'thread-reliable', turn: { id: 'manual-compact', status: 'inProgress' } });
+        await waitFor(() => client.turnId === 'manual-compact');
+        expect(ended).toBe(false);
+        complete('manual-compact');
+        expect(await operation).toEqual({ aborted: false });
+        expect(requests.some(request => ['turn/start', 'thread/settings/update', 'thread/resume'].includes(request.method!))).toBe(false);
+        await client.disconnect();
+    });
+
+    it('applies queued permissions before native review and uses the ordinary turn completion barrier', async () => {
+        const { client, requests, complete } = await runningClient((msg, stdout) => {
+            if (msg.method === 'thread/settings/update') queueMicrotask(() => pushJsonLine(stdout, { id: msg.id, result: {} }));
+            if (msg.method === 'review/start') queueMicrotask(() => pushJsonLine(stdout, { id: msg.id, result: { turn: { id: 'review-turn' }, reviewThreadId: 'thread-reliable' } }));
+        });
+        const operation = client.sendTurnContentAndWait([], { nativeOperation: { operation: 'review', target: { type: 'baseBranch', branch: 'main' } }, sandbox: 'read-only', approvalPolicy: 'never' });
+        await waitFor(() => client.turnId === 'review-turn');
+        const settings = requests.find(request => request.method === 'thread/settings/update');
+        expect(settings?.params).toMatchObject({ threadId: 'thread-reliable', approvalPolicy: 'never', sandboxPolicy: { type: 'readOnly' } });
+        expect(settings?.params).not.toHaveProperty('input');
+        expect(requests.find(request => request.method === 'review/start')?.params).toEqual({ threadId: 'thread-reliable', target: { type: 'baseBranch', branch: 'main' }, delivery: 'inline' });
+        await expect(client.sendTurn('must wait')).rejects.toThrow('still active');
+        complete('review-turn');
+        await expect(operation).resolves.toEqual({ aborted: false });
+        await client.disconnect();
+    });
+
+    it('projects live plans once and drops updates from other or already completed turns', async () => {
+        const { client, events, notify, complete } = await runningClient();
+        await client.sendTurn('plan task');
+        const plan = [{ step: 'Inspect', status: 'inProgress' }];
+        notify('turn/plan/updated', { threadId: 'thread-reliable', turnId: 'other-turn', plan });
+        notify('turn/plan/updated', { threadId: 'thread-reliable', turnId: 'turn-1', plan, explanation: 'Working' });
+        await waitFor(() => events.some(event => event.type === 'plan_update'));
+        expect(events.filter(event => event.type === 'plan_update')).toHaveLength(1);
+        complete('turn-1');
+        await waitFor(() => !client.turnId);
+        notify('turn/plan/updated', { threadId: 'thread-reliable', turnId: 'turn-1', plan });
+        await new Promise(resolve => setTimeout(resolve, 15));
+        expect(events.filter(event => event.type === 'plan_update')).toHaveLength(1);
+        await client.disconnect();
+    });
+
     it('resets an explicit model to native config instead of retaining the selected model', async () => {
         const { client, requests, complete } = await runningClient((msg, stdout) => {
             if (msg.method === 'config/read') queueMicrotask(() => pushJsonLine(stdout, { id: msg.id, result: { config: { model: 'native-default', model_reasoning_effort: 'low' } } }));

@@ -6,6 +6,21 @@ import {
 } from '../utils/sessionProtocolMapper';
 
 describe('mapCodexMcpMessageToSessionEnvelopes', () => {
+    it('updates one durable plan card per turn and preserves revised steps', () => {
+        const state = { currentTurnId: 'turn-plan' };
+        const first = mapCodexMcpMessageToSessionEnvelopes({ type: 'plan_update', turn_id: 'turn-plan', plan: [{ step: 'Inspect', status: 'pending' }] }, state);
+        const next = mapCodexMcpMessageToSessionEnvelopes({ type: 'plan_update', turn_id: 'turn-plan', plan: [{ step: 'Inspect', status: 'completed' }], explanation: 'Done' }, state);
+        expect(first.envelopes[0].ev).toMatchObject({ t: 'tool-call-start', call: 'codex-plan:turn-plan', name: 'CodexPlan' });
+        expect(next.envelopes[0].ev).toMatchObject({ call: 'codex-plan:turn-plan', args: { plan: [{ step: 'Inspect', status: 'completed' }], explanation: 'Done' } });
+    });
+
+    it('keeps proposed plans visible and marks review completion without duplicating its answer', () => {
+        const plan = mapCodexMcpMessageToSessionEnvelopes({ type: 'codex_item', method: 'item/completed', item: { id: 'proposal', type: 'plan', text: 'A proposed plan' } }, { currentTurnId: 'turn-1' });
+        expect(plan.envelopes[0]).toMatchObject({ id: 'proposal', ev: { t: 'text', text: 'A proposed plan' } });
+        expect(plan.envelopes[0].ev).not.toHaveProperty('thinking');
+        const review = mapCodexMcpMessageToSessionEnvelopes({ type: 'codex_item', method: 'item/completed', item: { id: 'review', type: 'exitedReviewMode', review: 'Found an unhandled failure' } }, { currentTurnId: 'turn-1' });
+        expect(review.envelopes[0].ev).toEqual({ t: 'service', text: '代码审查已结束。' });
+    });
     it.each([
         { message: 'stream disconnected before completion: stream closed before response.completed', codexErrorInfo: 'other' },
         'stream disconnected before completion: stream closed before response.completed',

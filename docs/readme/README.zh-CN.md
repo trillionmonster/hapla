@@ -1,7 +1,7 @@
 <div align="center">
   <img src="../../packages/hapla-web/public/brand/hapla-icon-192-v1.png" width="88" height="88" alt="Hapla">
   <h1>Hapla</h1>
-  <p><strong>在浏览器里运行 Codex 和 Claude Code。</strong></p>
+  <p><strong>在浏览器里运行 Codex、Claude Code 和 Antigravity。</strong></p>
   <p>自托管工作台，连接你自己机器上的编程助手、项目文件和会话。</p>
 </div>
 
@@ -19,75 +19,110 @@
 
 ## 近期更新
 
-- **系统设置中的 Codex 额度。** 按执行器查看剩余百分比、重置时间、Codex 返回的余额和可用重置次数。页面每分钟刷新，也可手动刷新；消耗重置机会前必须确认。
-- **普通文件夹可直接使用。** 非 Git 目录可以正常提问、浏览和读写文件，自动检查点会静默跳过。在同一会话中初始化 Git 后，下一轮即可开始采集。
-- **代码审阅与检查点改进。** 工作区为空时可直接查看最近提交，加载失败显示原因并支持重试。首次提交前也能保存检查点，保留文件与暂存区状态。
-- **更可靠的会话接续。** 恢复原生对话时保留分支、模型、思考深度和权限。旧进程会说明何时需要接续，才能启用新版的轮次检查点。
-- **跨浏览器设置与恢复。** 会话偏好在已配对浏览器间同步，发送失败保留草稿并沿用原消息编号重试，排队消息保持所属分支；从 Changes 返回对话后，可继续返回会话列表。
+- **新增 Antigravity 原生 ACP 接入。** 流式回复与工具、审批与表单、原生模型/思考/工作模式、YOLO，以及休眠后恢复同一原生对话。[ACP 支持](../antigravity-acp.md)
+- **统一 Agent 配置和提问框。** 新建、默认设置与会话配置随 Agent 自动切换；Codex 和 Antigravity 共用四种发送方式、队列编辑和旁聊面板。
+- **补齐停止、旁问和恢复。** 停止并发送会等取消完成，旁问独立保留上下文、停止和续问；队列持久化，送达不明的消息逐条确认重发。
+- **更轻的对话页面。** 搜索来源默认三条，工具记录和手机操作菜单收紧，让正文占据主要空间。
+- **三种启动方式与自动部署。** 简单宿主机、安全沙箱隔离、多用户；推荐先登录 Codex，再让它复制本人登录并完成部署。
+
+[完整更新说明](../../packages/hapla-web/CHANGELOG.md) · [Codex 能力清单](../codex-capabilities.md)
 
 <a name="quick-start"></a>
 
 ## 快速开始
 
-安装 **Node.js 22+**、**Git** 和带 **Compose v2** 的 **Docker**，然后在终端运行以下命令。
+先选助手在哪里运行。三种方式的 Web / Server 都在 Docker 中。
+
+| 模式 | 助手与文件 | 适合谁 |
+| --- | --- | --- |
+| [简单宿主机](../startup-modes.md#host-mode) | 当前系统用户，沿用本机文件与登录 | 个人最快上手 |
+| [安全沙箱隔离](../startup-modes.md#sandbox-mode) | 非 root Docker 执行器，独立 home 和工作区 | 推荐的个人隔离方式 |
+| [多用户](../startup-modes.md#multi-user-mode) | 共用 Web/Server；每人独立账号、执行器、登录与卷 | 家庭、团队、多账号 |
+
+容器模板移除 capabilities、启用 `no-new-privileges`，不挂载 Docker socket 或整个宿主 home。
+容器仍共用内核，互不信任的租户使用独立虚拟机或机器。YOLO 改变审批，不等于安全隔离。
+
+### 推荐：先登录 Codex，再交给它自动部署
+
+准备 Node.js 22+、Git、Docker Compose v2 和 Codex。在自己的电脑先登录，再进入仓库：
 
 ```bash
+codex login
+codex login status
 git clone https://github.com/trillionmonster/hapla.git
 cd hapla
-./deploy.sh up --non-interactive
+codex
 ```
 
-脚本会构建 Web 客户端和中继、生成服务端私有密钥并等待健康检查通过。默认绑定回环地址，从端口 `12345` 开始选择可用端口，并打印浏览器访问地址。重复执行会保留配置和数据库。运行 `./deploy.sh` 可进入交互式向导。通过手机或其他机器访问时，请配置可达的 Web 地址并为远程访问启用 HTTPS。[部署选项](../quickstart.md)
+已经登录就跳过登录步骤，把以下提示词交给 Codex：
 
-### 登录并配对执行器
+```text
+正式部署更新hapla：仅为我安装“安全沙箱隔离模式”，实例 demo，执行器 me。
+按 docs/startup-modes.md 和维护中的 deploy.sh 操作，先检查服务和端口，不替换已有部署。
+我明确授权仅将当前本人 Codex auth.json 复制到本人执行器的私有状态卷，设为 0600；
+不显示内容、不提交 Git、不写镜像、不复制宿主 .hapla。目标已有登录时保留原登录。
+保留非 root、独立 home/workspace、cap_drop 和 no-new-privileges，不挂载 Docker socket。
+自动完成安装、镜像构建、启动和健康检查。
+首次 Hapla 网页登录与执行器配对由我在浏览器确认，请提供链接。
+最后报告实际网页地址、机器在线状态、持久存储和停止/恢复命令。
+```
 
-1. **打开 Hapla。** 选择 **User key sign-in**（用户密钥登录）。首次使用时，在自己的机器上运行下方命令生成独立密钥，存入密码管理器后填入表单。首次登录会在此中继创建账号。在其他浏览器登录时使用相同密钥和中继地址。
-2. **配对 CLI 执行器。** 运行下方的 `hapla auth login`，用已登录 Hapla 的浏览器打开 CLI 打印的链接并批准连接。
-3. **在执行器里登录助手。** Codex 需要单独授权。在 ChatGPT 账号或工作区设置中启用设备码登录，并在浏览器中完成验证。[Codex 登录说明](https://learn.chatgpt.com/docs/auth#login-on-headless-devices)
-4. **启动执行器。** 等机器出现在 **Machines**（机器）列表后，创建会话并选择该机器、工作目录和助手。
+**复制本人已有登录比进入容器重新登录更省事。** 若登录保存在系统钥匙串，按
+[完整启动指南](../startup-modes.md) 选择文件缓存或设备码登录。Codex 登录与 Hapla 账号配对是两件事，
+首次 Hapla 浏览器确认仍由你完成。指南也提供宿主机、多用户的完整自动部署提示词。
+
+### 手动启动
+
+先在仓库目录启动共用的 Web / Server：
 
 ```bash
-# 每个 Hapla 账号只运行一次，妥善保管输出。
-node <<'JS'
-const { randomBytes } = require('node:crypto')
-let key
-do {
-  key = randomBytes(32).toString('base64url')
-} while (key.includes('-'))
-console.log(key)
-JS
-
-# 在仓库目录运行，为不同用户使用不同的执行器名称。
-./deploy.sh worker-add workstation
-./deploy.sh worker-run workstation hapla auth login
-./deploy.sh worker-run workstation codex login --device-auth
-./deploy.sh worker-up workstation
+./deploy.sh up --instance demo --port 12345 --non-interactive
 ```
 
-<details>
-<summary>查看 Hapla 登录界面</summary>
+打开脚本打印的网址，选择 **User key sign-in**，使用本人保存的密钥；首次登录会创建账号。
+[完整指南](../startup-modes.md) 提供本机生成密钥的方法，请保存到密码管理器。以下命令假设实际入口为 `http://127.0.0.1:12345`。
 
-![Hapla 用户密钥登录表单，密钥输入框为空](../assets/user-key-sign-in.webp)
-
-</details>
-
-Docker 执行器自带 Codex。安装 Claude Code 时，在自动生成的执行器私有配置中设置 `HAPLA_CLAUDE_CODE_VERSION`，运行 `worker-up` 重建，再执行 `./deploy.sh worker-run workstation claude auth login`。[Claude Code CLI 参考](https://code.claude.com/docs/en/cli-reference)
-
-要使用机器上**现有的源码、文件或助手登录**，就在那台机器运行 Hapla CLI。将 `HAPLA_SERVER_URL` 和 `HAPLA_WEBAPP_URL` 设为部署打印的地址，在装好依赖的 Hapla 源码目录运行 `pnpm cli auth login` 和 `pnpm cli daemon start`。[从源码运行 CLI](../../packages/hapla-cli/README.md) · [执行器配置](../environment-isolation.md)
-
-### 一条 Codex 提示词启动全套环境
-
-在克隆的仓库中打开 Codex，粘贴下面的提示词。
-
-> 从这个仓库为我配置隔离的本地 Hapla 实例 `demo`。依次运行 `./deploy.sh up --instance demo --non-interactive` 和 `./deploy.sh --instance demo worker-add workstation`。
-> 告诉我 Web 地址，指导我自己完成网页登录、Hapla 执行器配对和 Codex 设备授权，密钥和验证码由我保管。
-> 等我确认两项登录都完成后，运行 `./deploy.sh --instance demo worker-up workstation`，执行 `./deploy.sh --instance demo status` 检查部署，并告诉我在网页哪里确认执行器在线。所有部署命令都使用 `demo` 实例。
-
-首次配对和登录完成后，可以用一条命令启动整套服务和执行器，也可以请 Codex 运行。
+**简单宿主机：** 沿用本机已经安装并登录的助手。
 
 ```bash
-./deploy.sh up --instance demo --non-interactive && ./deploy.sh --instance demo worker-up workstation
+corepack enable
+pnpm install --frozen-lockfile
+pnpm --filter @hapla/wire build
+pnpm --filter ./packages/hapla-cli build
+export HAPLA_SERVER_URL=http://127.0.0.1:12345
+export HAPLA_WEBAPP_URL=http://127.0.0.1:12345
+pnpm cli auth login
+pnpm cli daemon start
 ```
+
+**安全沙箱隔离：** 助手和文件放在本人的独立执行器中。
+
+```bash
+./deploy.sh --instance demo worker-add me
+./deploy.sh --instance demo worker-run me hapla auth login
+# 优先按完整指南导入本人已有 Codex 登录；也可选择在容器中登录：
+./deploy.sh --instance demo worker-run me codex login --device-auth
+./deploy.sh --instance demo worker-up me
+```
+
+**多用户：** 共用前面的 Web / Server；每个人使用不同执行器名称和自己的两套账号重复以下流程。
+
+```bash
+./deploy.sh --instance demo worker-add account-a
+./deploy.sh --instance demo worker-run account-a hapla auth login
+./deploy.sh --instance demo worker-run account-a codex login --device-auth
+./deploy.sh --instance demo worker-up account-a
+# account-b 使用自己的 Hapla / Codex 登录；也可分别导入各自的登录缓存。
+```
+
+标准执行器自带 Codex；Claude Code 可选安装，Antigravity 需在目标宿主机或自定义执行器镜像
+安装原生 `agy` 并登录。[Agent 接入](../antigravity-acp.md) · [多账号隔离](../environment-isolation.md)
+
+默认只绑定本机回环地址；手机或其他电脑访问需配置可达的 Web 地址，公网使用 HTTPS。
+重复启动保留配置、主密钥和数据；测试环境使用不同实例、端口和卷。
+
+[三种模式的手动/自动完整指南](../startup-modes.md) · [部署选项](../quickstart.md) ·
+[独立的 Codex/agy 代理与排查文档](../agent-network-proxy.md)
 
 <a name="normal-and-coder-mode"></a>
 
@@ -122,7 +157,7 @@ Docker 执行器自带 Codex。安装 Claude Code 时，在自动生成的执行
 
 ## 日常使用
 
-1. 在 **New session**（新建会话）中选中已配对的机器、项目目录和 **Codex** 或 **Claude Code**。如果 CLI 提供相关选项，选择模型和思考深度。
+1. 在 **New session**（新建会话）中选中已配对的机器、项目目录和 **Codex**、**Claude Code** 或 **Antigravity**。如果 CLI 提供相关选项，选择模型和思考深度。
 2. 发一条范围明确的任务，比如*“添加一项拒绝过期邀请的测试。运行邀请相关测试并总结结果。”*
 3. 在 Normal 里读回复。切换到 Coder 查看测试命令，打开 **Files** 浏览项目，或进入 **Terminal** 在执行器上运行后续命令。用 **Preview** 预览本地网页或 HTML。
 4. 需要继续时重新打开同一个会话。Hapla 还可预览支持的图片、视频、音频和 PDF。
@@ -132,7 +167,7 @@ Docker 执行器自带 Codex。安装 Claude Code 时，在自动生成的执行
 在全新的 Docker 执行器上，可以先把一个公开仓库克隆到工作区，再在 **New session** 中选择 `/workspace/hapla`，询问*“如何启动中继和 Web 界面？请给出命令和健康检查方式。”*
 
 ```bash
-./deploy.sh worker-run workstation git clone https://github.com/trillionmonster/hapla.git /workspace/hapla
+./deploy.sh --instance demo worker-run me git clone https://github.com/trillionmonster/hapla.git /workspace/hapla
 ```
 
 你也可以在对话里试用带界面的 Skill。**Character composer** 示例用 MCP 应用为 Codex Skill 提供图片参考选择器，并把确认后的选择传给下一轮助手。[可运行的 Character composer 示例](../../examples/interactive-skills/character-composer/README.md) · [交互式 Skill](../interactive-skills.md)
@@ -151,7 +186,7 @@ Git 审阅与检查点操作需要已有 Git 仓库，以及执行器上更新�
 
 模型、思考深度、权限和追问行为在 Normal 与 Coder 中共用，已配对浏览器会同步会话设置；换到手机继续时保留原选择。控件区分下一轮设置和助手当前实际采用的配置。
 
-Codex 工作时可选择 **Queue** 排队、**Steer** 引导当前轮次，或用 **BTW** 发起只读旁问。在输入历史中可修改排队文字。发送失败会保留草稿，刷新后仍可使用同一消息 ID 重试；分支校验阻止排队消息在另一分支执行。[追问与恢复说明](../web-interaction-features.md)
+Codex 与 Antigravity 共用 **补充当前任务**、**排队下一轮**、**旁问 BTW**、**停止并发送**。队列可编辑和暂停；旁问独立保留上下文，可单独停止、续问与恢复。停止并发送会等原生取消完成。发送失败保留草稿，送达不明的消息逐条确认重发。[追问与恢复说明](../web-interaction-features.md)
 
 ### 管理开发预览
 
@@ -159,7 +194,7 @@ Codex 工作时可选择 **Queue** 排队、**Steer** 引导当前轮次，或�
 
 ### 设置默认模型
 
-进入 **Settings → New session defaults**（设置 → 新会话默认值）。选择 **Codex** 或 **Claude Code** 后设置 **Model**、**Thinking depth** 和 **Permissions**。Codex 的响应速度选项取决于模型能力。选择 **Environment default** 会沿用 CLI 的模型设置。模型列表由已配对的机器提供，每个会话也可以单独调整。
+进入 **Settings → New session defaults**（设置 → 新会话默认值）。选择 **Codex**、**Claude Code** 或 **Antigravity** 后设置 **Model**、**Thinking depth** 和 **Permissions**。Codex 的响应速度选项取决于模型能力。选择 **Environment default** 会沿用 CLI 的模型设置。模型列表由已配对的机器提供，每个会话也可以单独调整。三种 Agent 共用同一面板，切换后自动展示对应设置；Antigravity 使用原生模型、思考深度、工作模式和审批选项。
 
 ![新会话默认设置页，已选择 Codex，显示模型、思考深度、响应速度和权限选项](../assets/new-session-defaults.webp)
 
@@ -178,16 +213,16 @@ Codex 工作时可选择 **Queue** 排队、**Steer** 引导当前轮次，或�
 
 ### 继续会话
 
-在网页重新打开同一段对话并发送下一条消息。关闭浏览器后执行器会继续运行。选择 **Sleep**（休眠）可结束助手进程并保留对话记录。打开休眠会话时，Hapla 会请求原来在线的执行器恢复对应的 Codex 线程或 Claude Code 会话。执行器离线时仍能阅读历史，重新启动执行器后可继续。
+在网页重新打开同一段对话并发送下一条消息。关闭浏览器后执行器会继续运行。选择 **Sleep**（休眠）可结束助手进程并保留对话记录。打开休眠会话时，Hapla 会请求原来在线的执行器恢复对应的 Codex 线程、Claude Code 会话或 Antigravity 原生会话。执行器离线时仍能阅读历史，重新启动执行器后可继续。
 
 接续会话时保留已保存的分支、模型、思考深度和权限，并将原权限策略显式传给原生助手。更新守护进程会保留使用旧构建的会话进程；已有会话需要先休眠，再由更新后的执行器接续，才能启用新的检查点行为。过去轮次的检查点无法补建。
 
 也可以在原执行器上使用会话网址中的 Hapla 会话 ID。
 
 ```bash
-hapla resume <hapla-session-id>
+hapla resume HAPLA_SESSION_ID
 # 从 Hapla 源码目录运行。
-pnpm cli resume <hapla-session-id>
+pnpm cli resume HAPLA_SESSION_ID
 ```
 
 [会话生命周期与恢复](../session-lifecycle.md)
@@ -245,7 +280,7 @@ flowchart LR
 
 - **浏览器。** 解密并渲染会话、发送提示词和打开工作区工具。执行器断开时，配对浏览器仍可读取持久保存的历史。
 - **中继。** 验证账号，将加密会话记录存入内嵌的 PGlite，并把实时更新和 RPC 路由到对应执行器。
-- **CLI 执行器。** 上报机器能力，以自己的凭据运行 Codex 或 Claude Code，并响应终端和文件请求。代码执行及对助手服务的访问都发生在执行器上。
+- **CLI 执行器。** 上报机器能力，以自己的凭据运行 Codex、Claude Code 或 Antigravity，并响应终端和文件请求。代码执行及对助手服务的访问都发生在执行器上。
 
 ### 加密与数据边界
 

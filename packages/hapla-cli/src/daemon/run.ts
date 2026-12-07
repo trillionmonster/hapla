@@ -176,7 +176,7 @@ export async function startDaemon(): Promise<void> {
 
     const resumeIdentity = (
       sessionId: string,
-      metadata: Pick<Metadata, 'flavor' | 'codexThreadId' | 'claudeSessionId' | 'conversationRootSessionId'>,
+      metadata: Pick<Metadata, 'flavor' | 'codexThreadId' | 'acp' | 'claudeSessionId' | 'conversationRootSessionId'>,
     ) => `${metadata.flavor}:${metadata.conversationRootSessionId || sessionId}`;
 
     // Helper functions
@@ -313,7 +313,7 @@ export async function startDaemon(): Promise<void> {
           };
         }
 
-        const launchSpecId = saveRuntimeLaunchSpec({ agent: options.agent === 'codex' ? 'codex' : 'claude', args: [], environment: extraEnv });
+        const launchSpecId = saveRuntimeLaunchSpec({ agent: options.agent ?? 'claude', args: [], environment: extraEnv });
         extraEnv = { ...extraEnv, HAPLA_LAUNCH_SPEC_ID: launchSpecId };
 
         // Check if tmux is available and should be used
@@ -342,7 +342,7 @@ export async function startDaemon(): Promise<void> {
 
           // Construct command for the CLI
           const cliPath = join(projectPath(), 'dist', 'index.mjs');
-          const agent = options.agent === 'codex' ? 'codex' : 'claude';
+          const agent = options.agent ?? 'claude';
           const fullCommand = `node --no-warnings --no-deprecation ${cliPath} ${agent} --hapla-starting-mode remote --started-by daemon`;
 
           // Spawn in tmux with environment variables
@@ -428,6 +428,9 @@ export async function startDaemon(): Promise<void> {
             case 'claude':
             case undefined:
               agentCommand = 'claude';
+              break;
+            case 'antigravity':
+              agentCommand = 'antigravity';
               break;
             case 'codex':
               agentCommand = 'codex';
@@ -560,11 +563,15 @@ export async function startDaemon(): Promise<void> {
     }: {
       sessionId: string;
       conversationId: string;
-      metadata: Pick<Metadata, 'path' | 'flavor' | 'codexThreadId' | 'claudeSessionId' | 'conversationRootSessionId' | 'codexBranches' | 'activeCodexBranchId' | 'launchSpecId' | 'executionConfiguration'>;
+      metadata: Pick<Metadata, 'path' | 'flavor' | 'codexThreadId' | 'acp' | 'claudeSessionId' | 'conversationRootSessionId' | 'codexBranches' | 'activeCodexBranchId' | 'launchSpecId' | 'executionConfiguration'>;
     }): Promise<SpawnSessionResult> => {
       const identity = resumeIdentity(haplaSessionId, metadata);
       const activeSession = Array.from(pidToTrackedSession.values()).find((tracked) => {
         if (!tracked.haplaSessionId) return false;
+        // A stopped ACP runtime can retain a live Node PID briefly while its
+        // upload/socket timers drain. It has already closed the native session
+        // and must not receive a resumed message through that stale process.
+        if (metadata.flavor === 'antigravity' && metadata.acp?.closed && tracked.haplaSessionId === haplaSessionId) return false;
         if (!sessionRegistry.isAlive(tracked)) {
           pidToTrackedSession.delete(tracked.pid);
           sessionRegistry.remove(tracked.pid);

@@ -1,0 +1,47 @@
+.hapla-codex-progress { color: var(--workspace-text); font-size: 13px; line-height: 1.55; padding-block: 2px 8px; overflow-wrap: anywhere; min-width: 0; }
+.hapla-progress-summary { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--workspace-muted); font-size: 12px; }
+.hapla-progress-summary strong { color: var(--workspace-text); font-weight: 500; }
+.hapla-progress-summary > :last-child { flex-shrink: 0; }
+.hapla-plan-steps { list-style: none; padding: 0; margin: 14px 0 0; }
+.hapla-plan-steps li { position: relative; display: flex; align-items: flex-start; gap: 11px; padding-bottom: 14px; }
+.hapla-plan-steps li:not(:last-child)::before { content: ''; position: absolute; left: 11px; top: 25px; bottom: 3px; border-left: 1px solid var(--workspace-line); }
+.hapla-plan-steps li:last-child { padding-bottom: 0; }
+.hapla-plan-steps li > span:nth-child(2) { flex: 1; min-width: 0; }
+.hapla-plan-marker { box-sizing: border-box; flex: 0 0 23px; display: flex; align-items: center; justify-content: center; width: 23px; height: 23px; border: 1px solid var(--workspace-line); border-radius: 50%; color: var(--workspace-muted); font: 11px/1 ui-monospace, monospace; }
+.hapla-plan-steps li[data-state="inProgress"] .hapla-plan-marker { border-color: var(--workspace-focus); color: var(--workspace-focus); }
+.hapla-plan-steps li[data-state="inProgress"] > span:nth-child(2) { font-weight: 500; }
+.hapla-plan-steps li[data-state="completed"] { color: var(--workspace-muted); }
+.hapla-plan-steps li[data-state="completed"] .hapla-plan-marker { background: var(--workspace-raised); border-color: transparent; }
+.hapla-plan-steps small { color: var(--workspace-focus); font-size: 11px; white-space: nowrap; }
+.hapla-agent-task { margin-top: 10px; }
+.hapla-agent-task summary { cursor: pointer; color: var(--workspace-muted); font-size: 12px; padding-block: 4px; }
+.hapla-agent-task p { margin: 6px 0 14px; white-space: pre-wrap; }
+.hapla-agent-snapshots { margin-top: 12px; }
+.hapla-agent-snapshot { padding: 12px 0 12px 14px; border-left: 2px solid var(--workspace-line); }
+.hapla-agent-snapshot + .hapla-agent-snapshot { margin-top: 6px; }
+.hapla-agent-heading { display: flex; align-items: center; gap: 8px; }
+.hapla-agent-heading strong { font-weight: 500; }
+.hapla-agent-status { margin-left: auto; color: var(--workspace-muted); font-size: 11px; }
+.hapla-agent-snapshot[data-failed="true"] .hapla-agent-status { color: var(--workspace-danger); }
+.hapla-agent-id { display: block; color: var(--workspace-muted); font-size: 11px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hapla-agent-result { margin-top: 9px; white-space: pre-wrap; }
+.hapla-agent-snapshot-note { display: block; margin-top: 8px; color: var(--workspace-muted); font-size: 11px; }
+.hapla-search-query { margin: 0 0 5px; color: var(--workspace-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hapla-search-sources { display: flex; flex-direction: column; gap: 0; }
+.hapla-search-sources a { display: flex; gap: 8px; align-items: flex-start; color: inherit; text-decoration: none; padding-block: 5px; }
+.hapla-search-sources a > span:nth-child(2) { min-width: 0; flex: 1; }
+.hapla-search-sources strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--workspace-text); font-weight: 400; }
+.hapla-search-sources small { display: block; color: var(--workspace-muted); font-size: 11px; }
+.hapla-search-sources p { margin: 3px 0 0; color: var(--workspace-muted); font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.hapla-source-number { flex-shrink: 0; color: var(--workspace-muted); font: 11px/22px ui-monospace, monospace; }
+.hapla-search-sources a:focus-visible, .hapla-agent-task summary:focus-visible, .hapla-sources-toggle:focus-visible, .hapla-command-meta button:focus-visible { outline: 2px solid var(--workspace-focus); outline-offset: 3px; }
+.hapla-sources-toggle, .hapla-command-meta button { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; border: 0; padding: 2px 0; background: transparent; color: var(--workspace-muted); font: inherit; font-size: 12px; cursor: pointer; }
+.hapla-command-details { color: var(--workspace-text); min-width: 0; margin-bottom: 8px; font-size: 12px; }
+.hapla-command-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--workspace-muted); font-size: 11px; }
+.hapla-command-meta > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 80%; }
+.hapla-command-output { margin: 3px 0 0; padding: 8px 0 8px 12px; border-left: 1px solid var(--workspace-line); background: transparent; max-height: 250px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; scrollbar-width: thin; }
+.hapla-command-line, .hapla-command-note { color: var(--workspace-muted); }
+.hapla-command-note { margin: 5px 0; font-size: 11px; }
+.hapla-command-error { color: var(--workspace-danger); }
+@media (hover: hover) { .hapla-search-sources a:hover strong { text-decoration: underline; } }
+@media (max-width: 600px) { .hapla-progress-summary { flex-wrap: wrap; gap: 4px 12px; } .hapla-agent-task summary { min-height: 44px; display: list-item; align-content: center; } .hapla-sources-toggle, .hapla-command-meta button { min-height: 44px; } .hapla-search-sources a { padding-block: 7px; } }

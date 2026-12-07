@@ -64,7 +64,7 @@ export const Header = React.memo((props: HeaderProps) => {
     ];
 
     return (
-        <View style={[containerStyle]}>
+        <View testID="navigation-header" style={[containerStyle]}>
             <View style={styles.contentWrapper}>
                 <View style={[styles.content, { height: headerHeight }]}>
                     <View style={styles.leftContainer}>

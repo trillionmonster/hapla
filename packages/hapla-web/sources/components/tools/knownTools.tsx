@@ -58,6 +58,22 @@ const taskLikeTool = {
 };
 
 export const knownTools = {
+    'CodexPlan': {
+        title: '任务计划', icon: ICON_TODO, minimal: false, noStatus: true,
+        input: z.object({}).passthrough(),
+    },
+    'CodexCollabAgentToolCall': {
+        title: '子 agent 协作', icon: ICON_TASK, minimal: false, noStatus: true,
+        input: z.object({}).passthrough(),
+    },
+    'CodexSubAgentActivity': {
+        title: '子 agent 动态', icon: ICON_TASK, minimal: false, noStatus: true,
+        input: z.object({}).passthrough(),
+    },
+    'CodexWebSearch': {
+        title: '网络来源', icon: ICON_WEB, minimal: false,
+        input: z.object({}).passthrough(),
+    },
     'file': {
         title: (opts: { tool: ToolCall }) => typeof opts.tool.input?.name === 'string' ? opts.tool.input.name : 'Generated file',
         icon: ICON_FILE,

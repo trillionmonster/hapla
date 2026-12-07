@@ -147,6 +147,7 @@ export const MachineMetadataSchema = z.object({
   cliAvailability: z.object({
     claude: z.boolean(),
     codex: z.boolean(),
+    antigravity: z.boolean().optional(),
     detectedAt: z.number(),
   }).optional(),
   cliCapabilities: z.object({
@@ -379,6 +380,7 @@ export type Metadata = {
   machineId?: string,
   claudeSessionId?: string, // Claude Code session ID
   codexThreadId?: string, // Codex app-server thread ID
+  acp?: import('@hapla/wire').AcpSessionState,
   /** Previous transport session when this runtime transparently continued a conversation. */
   continuedFromSessionId?: string,
   /** Stable user-facing conversation ID across runtime replacements. */
@@ -414,6 +416,8 @@ export type Metadata = {
 };
 
 export type AgentState = {
+  acpInputs?: import('@hapla/wire').CodexInputState;
+  acpSideChats?: import('@hapla/wire').CodexSideChat[];
   codexInputs?: import('@hapla/wire').CodexInputState;
   codexSideChats?: import('@hapla/wire').CodexSideChat[];
   codexRuntime?: CodexRuntimeState | null;

@@ -5,6 +5,27 @@ import { reducer } from './reducer';
 import { AgentState } from '../storageTypes';
 
 describe('reducer', () => {
+    it('revises one completed plan card and ignores older snapshots loaded afterward', () => {
+        const state = createReducer();
+        const plan = (step: string) => ({ plan: [{ step, status: 'pending' }] });
+        const start = (id: string, time: number, step: string): NormalizedMessage => ({
+            id, localId: null, createdAt: time, role: 'agent', isSidechain: false,
+            content: [{ type: 'tool-call', id: 'plan-card', name: 'CodexPlan', input: plan(step), description: 'Task plan', uuid: id, parentUUID: null }],
+            meta: { turnId: 'turn-plan' },
+        });
+        const end = (id: string, time: number, step: string): NormalizedMessage => ({
+            id, localId: null, createdAt: time, role: 'agent', isSidechain: false,
+            content: [{ type: 'tool-result', tool_use_id: 'plan-card', content: plan(step), is_error: false, uuid: id, parentUUID: null }],
+            meta: { turnId: 'turn-plan' },
+        });
+        reducer(state, [start('initial', 1000, 'Old'), end('initial-end', 1100, 'Old')]);
+        const revised = reducer(state, [start('revised', 2000, 'New'), end('revised-end', 2100, 'New')]);
+        expect(revised.messages).toHaveLength(1);
+        expect(revised.messages[0]).toMatchObject({ kind: 'tool-call', tool: { input: plan('New'), result: plan('New') } });
+        reducer(state, [start('late-old', 1500, 'Stale'), end('late-old-end', 1600, 'Stale')]);
+        const current = [...state.messages.values()].find(message => message.tool?.name === 'CodexPlan');
+        expect(current?.tool).toMatchObject({ input: plan('New'), result: plan('New'), updatedAt: 2100 });
+    });
     // it('should process golden cases', () => {
     //     for (let i = 0; i <= 3; i++) {
 

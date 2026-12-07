@@ -10,6 +10,7 @@ export * from './codexUpdate';
 export * from './codexQuota';
 export * from './codexInteraction';
 export * from './preview';
+export * from './acp';
 // Git validators are a separate public entry point; browsers only need their types.
 export type { GitSource, GitChangedFile, GitCheckpoint, GitWorkbenchRequest, GitWorkbenchResponse, WorktreeRequest, WorktreeResponse } from './gitWorkbench';
 

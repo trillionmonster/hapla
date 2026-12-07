@@ -1,4 +1,5 @@
 import { spawnSessionReceipts } from './spawnSessionReceipt';
+import { createAntigravitySettingsDiscovery } from '@/acp/discoverAntigravitySettings';
 import { registerGitHandlers } from '@/modules/git/registerGitHandlers';
 import { connectPreviewTunnel } from './previewTunnel';
 /**
@@ -91,7 +92,7 @@ type MachineRpcHandlers = {
     resumeSession?: (request: {
         sessionId: string;
         conversationId: string;
-        metadata: Pick<Metadata, 'path' | 'flavor' | 'codexThreadId' | 'claudeSessionId' | 'conversationRootSessionId' | 'codexBranches' | 'activeCodexBranchId' | 'launchSpecId' | 'executionConfiguration'>;
+        metadata: Pick<Metadata, 'path' | 'flavor' | 'codexThreadId' | 'acp' | 'claudeSessionId' | 'conversationRootSessionId' | 'codexBranches' | 'activeCodexBranchId' | 'launchSpecId' | 'executionConfiguration'>;
     }) => Promise<SpawnSessionResult>;
     stopSession: (sessionId: string) => boolean;
     requestShutdown: () => void;
@@ -113,7 +114,7 @@ export class ApiMachineClient {
     private resumeSessionHandler: ((request: {
         sessionId: string;
         conversationId: string;
-        metadata: Pick<Metadata, 'path' | 'flavor' | 'codexThreadId' | 'claudeSessionId' | 'conversationRootSessionId' | 'codexBranches' | 'activeCodexBranchId' | 'launchSpecId' | 'executionConfiguration'>;
+        metadata: Pick<Metadata, 'path' | 'flavor' | 'codexThreadId' | 'acp' | 'claudeSessionId' | 'conversationRootSessionId' | 'codexBranches' | 'activeCodexBranchId' | 'launchSpecId' | 'executionConfiguration'>;
     }) => Promise<SpawnSessionResult>) | null = null;
     private reconnectInterval: NodeJS.Timeout | null = null;
 
@@ -134,6 +135,7 @@ export class ApiMachineClient {
         registerCommonHandlers(this.rpcHandlerManager, this.workspaceRoot);
         registerGitHandlers(this.rpcHandlerManager, this.workspaceRoot);
         this.rpcHandlerManager.registerHandler('browse-directory', browseMachineDirectory);
+        this.rpcHandlerManager.registerHandler('get-antigravity-settings', createAntigravitySettingsDiscovery());
     }
 
     setRPCHandlers({
@@ -515,7 +517,7 @@ export class ApiMachineClient {
             const prev = this.lastKnownCLIAvailability;
             const newResumeSupport = detectResumeSupport();
             const prevResume = this.lastKnownResumeSupport;
-            const cliAvailabilityChanged = !prev || prev.claude !== newAvailability.claude || prev.codex !== newAvailability.codex;
+            const cliAvailabilityChanged = !prev || prev.claude !== newAvailability.claude || prev.codex !== newAvailability.codex || prev.antigravity !== newAvailability.antigravity;
             const resumeSupportChanged = !prevResume
                 || prevResume.rpcAvailable !== newResumeSupport.rpcAvailable
                 || prevResume.happyAgentAuthenticated !== newResumeSupport.happyAgentAuthenticated;

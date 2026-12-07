@@ -368,12 +368,12 @@ const styles = StyleSheet.create((theme) => ({
   editButton: { alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 10 },
   messageTimestamp: {
     color: theme.colors.textSecondary,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    marginTop: 6,
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 4,
     fontVariant: ['tabular-nums'],
   },
-  reasoningSummary: { marginHorizontal: 16, marginBottom: 12, padding: 12, borderRadius: 12, backgroundColor: theme.colors.surfaceHigh },
+  reasoningSummary: { marginHorizontal: 16, marginBottom: 10, paddingLeft: 12, borderLeftWidth: 1, borderLeftColor: theme.colors.divider },
   summaryHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   summaryTitle: { color: theme.colors.textSecondary, fontSize: theme.typography.small.fontSize },
   agentMessageContainer: {
@@ -391,7 +391,7 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: theme.typography.label.fontSize,
   },
   toolContainer: {
-    marginHorizontal: 8,
+    marginHorizontal: 16,
   },
   hiddenToolCall: {
     display: 'none',

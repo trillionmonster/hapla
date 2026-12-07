@@ -1,5 +1,21 @@
 # Web interaction features
 
+## Agent settings
+
+The composer gear opens one shared settings panel for Claude, Codex and Antigravity.
+The active conversation’s provider determines the complete field set. Codex uses
+its model, reasoning, permissions and reply preferences; ACP uses advertised native
+configuration and command IDs. Switching conversations closes stale popovers.
+New sessions group machine, directory, agent selection, configuration and prompt
+in one composer region. The same fields are embedded there, with worktree and
+environment options initially collapsed. ACP configuration is discovered before
+sending the first prompt and applied through native RPCs before delivery. Failures
+retain the draft and reuse its pending session. Defaults use the same components
+and keep each provider's model, effort, permissions and native choices separate.
+Existing-session popovers scroll within the space above the composer, including
+mobile landscape layouts. See [ACP support](antigravity-acp.md) and
+[settings acceptance](../scripts/acceptance/agent-settings.mts).
+
 ## Codex account quota
 
 Open **Settings → Codex 额度** and select an executor to inspect its current
@@ -25,14 +41,17 @@ direct link, or workspace visit. The Changes workbench returns to its existing
 conversation, replacing the current route when opened directly. Neither return
 action pushes another conversation onto the navigation stack.
 
-## Codex follow-ups and interruption
+## Shared follow-ups and interruption
 
-The composer names each delivery mode explicitly. Ordinary messages default to
+Codex and Antigravity use the same composer, delivery menu, queue editor and
+side-chat pane. ACP adapters advertise implemented input operations; BTW also
+requires native `session/fork`. Older ACP workers keep their supported subset.
+The composer names each delivery mode explicitly. Ordinary Codex messages default to
 **补充当前任务**; asking a question while Codex works no longer requires stopping it.
 
 The Web toolbar aligns with the transcript and input. Its delivery menu holds the
 four modes; the queue count opens an editor on demand, and the overflow menu
-contains the branch action. Pending items do not permanently occupy the chat.
+contains branch creation, native code review and context compaction. Pending items do not permanently occupy the chat.
 BTW opens an independent side pane on desktop. Narrow screens use a floating
 pane measured above the actual composer, leaving the input available. Closing
 the pane preserves the side conversation and returns its composer to the main
@@ -56,6 +75,13 @@ silently injected into the main task. Closing a side conversation removes its
 Hapla panel, not the main conversation. Main-branch switching and editing an
 older question retain their existing explicit fork/switch workflow.
 
+For ACP, steering uses concurrent `session/prompt` requests. Replacement waits
+for all cancelled native prompts to finish before starting the new input. BTW
+forks and resumes a native child in an independent process. Private durable
+queue/side-chat state follows the conversation root across runtime replacement;
+unknown delivery requires per-message confirmation, even after continuing the
+ordinary queue. See [ACP support](antigravity-acp.md).
+
 While a task runs, **Enter** uses the selected mode and **Tab** queues the draft
 when no completion menu is open. Escape first dismisses a popup; a nonempty draft
 is preserved. The explicit red stop control always means cancellation.
@@ -68,6 +94,34 @@ input card. Settings, full question history, file/image attachments, workspace
 status and branch creation are available from **更多输入操作**. Touch controls
 use short labels while retaining their full accessible names. Connection and
 permission summaries no longer occupy a separate colored row.
+
+On phones, **更多输入操作 → 会话工具** opens the same native session actions.
+Code review supports uncommitted changes, a base branch, a commit, or custom
+requirements. Its form retains the selected target after a connection failure.
+Review and compaction enter the persistent queue, wait for the current task and
+remain scoped to their original branch. Enqueueing is acknowledged separately
+from native completion; compaction retains the conversation for the next question.
+
+The **对话 / Coder** switch changes presentation only. Both views show task
+plans, delegated task results, web sources, questions and media. Coder adds
+detailed tool calls and child-agent activity. The separate **执行 / 规划** control
+changes native collaboration behavior, with no implied permission change.
+Each turn's structured plan updates in place; a proposed plan remains an ordinary
+answer. Child-agent cards distinguish the collaboration call's status from the
+returned state of each child. They show snapshots rather than claiming a live
+child transcript. See the [capability inventory](codex-capabilities.md).
+
+Workspace surfaces, headers and control colors follow adaptive light/dark theme
+tokens, including retained routes; changing the system theme does not require
+reloading the conversation.
+
+Conversation text, web sources and tool records share the page background and
+reading alignment. Routine records do not add filled cards or repeated command
+status headers. Web searches initially show three compact source links; the
+remaining sources and excerpts can be expanded. Coder command details keep
+selectable output, scrolling and log downloads without another nested card.
+The [conversation style acceptance](../scripts/acceptance/conversation-style.mts)
+checks actual Web rendering and queue RPCs in desktop, Android and iPhone profiles.
 
 When the main task is running and the draft is empty, the primary action reads
 **停止主任务**. Typing a draft restores Send and moves explicit stop into the
@@ -137,7 +191,12 @@ slash-command text to the model as an imitation of a native command.
   safe boundary instead of guessing.
 - A paused queue stays paused when sending a new direct message, replacing a
   task, or immediately sending one selected queued message. Only “继续队列”
-  resumes the remaining items. Failed inputs require an explicit retry.
+  resumes ordinary remaining items. Restored inputs with unknown delivery appear
+  separately under “重启后待确认”; they are excluded from the normal pending count
+  and require an individual resend, even after resuming the ordinary queue or
+  editing their text. Older workers without that recovery marker offer “发送下一条”
+  for a selected ordinary input instead of resuming the entire mixed queue.
+  Failed inputs require an explicit retry.
 - A rejected queue edit preserves the editor and draft. Reopen the current
   version after a concurrent change, then save again. Encrypted command errors
   are surfaced even when the relay successfully delivered the RPC response.

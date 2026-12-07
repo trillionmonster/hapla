@@ -18,10 +18,10 @@ export default function AppLayout() {
                 header: Platform.OS === 'web' ? createHeader : undefined,
                 headerBackTitle: t('common.back'),
                 headerShadowVisible: false,
-                contentStyle: { backgroundColor: theme.colors.surface },
-                headerStyle: { backgroundColor: theme.colors.header.background },
-                headerTintColor: theme.colors.header.tint,
-                headerTitleStyle: { color: theme.colors.header.tint, ...Typography.default('semiBold') },
+                contentStyle: { backgroundColor: Platform.OS === 'web' ? 'var(--colors-surface)' : theme.colors.surface },
+                headerStyle: { backgroundColor: Platform.OS === 'web' ? 'var(--colors-header-background)' : theme.colors.header.background },
+                headerTintColor: Platform.OS === 'web' ? 'var(--colors-header-tint)' : theme.colors.header.tint,
+                headerTitleStyle: { color: Platform.OS === 'web' ? 'var(--colors-header-tint)' : theme.colors.header.tint, ...Typography.default('semiBold') },
             }}
         >
             <Stack.Screen name="index" options={{ headerShown: false, headerTitle: '' }} />

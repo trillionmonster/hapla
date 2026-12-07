@@ -31,6 +31,21 @@ function props(overrides: any = {}): any {
 const button = (label: string) =>
     root.root.findAllByType('button').find((node: any) => node.props['aria-label'] === label);
 describe('compact mobile composer', () => {
+    it('does not expose Codex forks just because another agent has shared composer controls', async () => {
+        await act(async () => { root = create(React.createElement(MobileComposerBar, props({ sessionId: 'acp', controls: 'Shared delivery menu', canFork: false }))); });
+        await act(async () => button('更多输入操作').props.onClick());
+        expect(button('新分支')).toBeUndefined();
+        await act(async () => root.update(React.createElement(MobileComposerBar, props({ sessionId: 'codex', controls: 'Shared delivery menu', canFork: true }))));
+        expect(button('新分支')).toBeDefined();
+    });
+    it('opens native session tools through the existing compact menu', async () => {
+        const state = props({ onSessionActions: vi.fn() });
+        await act(async () => { root = create(React.createElement(MobileComposerBar, state)); });
+        await act(async () => button('更多输入操作').props.onClick());
+        await act(async () => button('更多会话操作').props.onClick());
+        expect(state.onSessionActions).toHaveBeenCalledTimes(1);
+        expect(root.root.findAll((node: any) => node.props.role === 'menu')).toHaveLength(0);
+    });
     it('prevents a rapid second send tap from turning into an unintended main-task stop', async () => {
         const state = props({ hasContent: true, canSend: true, onAbort: vi.fn() });
         await act(async () => {

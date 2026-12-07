@@ -68,6 +68,7 @@ export async function prepareSessionForSend(
             path: session.metadata?.path ?? '',
             flavor: flavor ?? session.metadata?.flavor,
             codexThreadId: session.metadata?.codexThreadId,
+            acp: session.metadata?.acp,
             claudeSessionId: session.metadata?.claudeSessionId,
             conversationRootSessionId: session.metadata?.conversationRootSessionId,
             codexBranches: session.metadata?.codexBranches,

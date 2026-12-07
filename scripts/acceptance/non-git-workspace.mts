@@ -85,7 +85,8 @@ try {
     assert.equal(initial.metadata.path, root);
     assert(observations.some(value => value.observedOriginal), 'real native file read in an ordinary folder');
     await page.getByRole('button', { name: 'Open session settings', exact: true }).click();
-    await page.getByLabel('会话设置面板', { exact: true }).getByText('yolo', { exact: true }).click();
+    await page.getByRole('combobox', { name: '执行权限', exact: true }).selectOption('yolo');
+    await page.getByRole('button', { name: '关闭会话设置', exact: true }).click();
     await send('HAPLA_FIXTURE_EDIT');
     assert.equal(readFileSync(join(root, 'tracked.txt'), 'utf8'), 'fixture-native-edit\n');
     assert.equal(readFileSync(join(root, 'native-new.txt'), 'utf8'), 'fixture-new-file\n');

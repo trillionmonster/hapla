@@ -14,6 +14,9 @@
     gap: 12px;
 }
 .hapla-workspace-actions { display: flex; align-items: center; gap: 6px; }
+.hapla-workspace-modes { display: flex; align-items: center; gap: 12px; padding: 0; background: transparent; }
+.hapla-workspace-modes .hapla-workspace-control { height: 36px; min-height: 36px; padding-inline: 3px; font-size: 13px; border-radius: 0; border-bottom: 2px solid transparent; }
+.hapla-workspace-modes .hapla-workspace-control[aria-pressed="true"] { background: transparent; border-color: transparent; border-bottom-color: var(--workspace-text); box-shadow: none; }
 .hapla-workspace-control {
     appearance: none;
     box-sizing: border-box;
@@ -91,4 +94,9 @@
 @media (max-width: 520px) {
     .hapla-workspace-control--action { width: 44px; padding: 0; }
     .hapla-workspace-control--action .hapla-workspace-control-label { display: none; }
+    .hapla-workspace-modes .hapla-workspace-control { width: auto; min-height: 40px; padding-inline: 9px; }
+    .hapla-workspace-modes .hapla-workspace-control-label { display: inline; }
 }
+
+.hapla-workspace-toolbar .hapla-workspace-actions .hapla-workspace-control { height: 36px; border-radius: 4px; padding-inline: 8px; font-size: 13px; box-shadow: none; }
+@media (pointer: coarse) { .hapla-workspace-toolbar .hapla-workspace-control { min-height: 44px; } }

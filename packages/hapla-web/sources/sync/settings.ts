@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { CodexPreferencesSchema } from './codexPreferences';
 
 //
 // Settings Schema
@@ -35,7 +36,11 @@ export const SettingsSchema = z.object({
     lastUsedAgent: z.string().nullable().describe('Last selected agent type for new sessions'),
     lastUsedPermissionMode: z.string().nullable().describe('Last selected permission mode for new sessions'),
     lastUsedModelMode: z.string().nullable().describe('Last selected model mode for new sessions'),
-    newSessionDefaultAgent: z.enum(['claude', 'codex']).describe('Default CLI agent for new sessions'),
+    agentConfigurationDefaults: z.record(z.object({
+        model: z.string(), effort: z.string(), permission: z.string(), preferences: CodexPreferencesSchema.optional(),
+        acp: z.object({ values: z.record(z.union([z.string(), z.boolean()])), modeId: z.string().optional() }).optional(),
+    })).default({}).describe('Independent configuration defaults for each CLI agent'),
+    newSessionDefaultAgent: z.enum(['claude', 'codex', 'antigravity']).describe('Default CLI agent for new sessions'),
     newSessionDefaultModel: z.string().describe('Default model code for new sessions; default delegates to the CLI'),
     newSessionDefaultEffort: z.string().describe('Default reasoning/output effort for new sessions; default delegates to the CLI'),
     newSessionDefaultPermissionMode: z.string().describe('Default permission mode for new sessions'),
@@ -95,6 +100,7 @@ export const settingsDefaults: Settings = {
     lastUsedAgent: null,
     lastUsedPermissionMode: null,
     lastUsedModelMode: null,
+    agentConfigurationDefaults: {},
     newSessionDefaultAgent: 'codex',
     newSessionDefaultModel: 'default',
     newSessionDefaultEffort: 'default',

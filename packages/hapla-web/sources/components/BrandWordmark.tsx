@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Text } from '@/components/StyledText';
 import { Typography } from '@/constants/Typography';
 import { useUnistyles } from 'react-native-unistyles';
@@ -16,7 +16,7 @@ export function BrandWordmark({ size = 52 }: { size?: number }) {
                 accessibilityRole="header"
                 numberOfLines={1}
                 style={{
-                    color: theme.colors.text,
+                    color: Platform.OS === 'web' ? 'var(--colors-text)' : theme.colors.text,
                     fontSize: size,
                     lineHeight: size * 1.05,
                     letterSpacing: -size * 0.03,

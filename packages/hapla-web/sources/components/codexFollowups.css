@@ -55,13 +55,24 @@
     z-index: 1300;
     box-sizing: border-box;
     border: 1px solid var(--followup-line);
-    border-radius: 12px;
+    border-radius: 6px;
     background: var(--followup-surface);
     box-shadow: var(--followup-shadow);
     overflow: hidden;
 }
 .hapla-followup-mode-menu { left: 0; width: min(310px, 100%); padding: 5px; }
 .hapla-followup-more-menu { right: 0; width: min(285px, 100%); padding: 5px; }
+.hapla-session-menu-heading { padding: 9px 10px 5px; font-size: 11px; font-weight: 500; color: var(--followup-muted); }
+.hapla-review-panel { right: 0; width: min(380px, 100%); padding: 18px; max-height: min(500px, 65dvh); overflow-y: auto; overscroll-behavior: contain; }
+.hapla-review-panel header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.hapla-review-panel header strong { font-size: 15px; font-weight: 600; }
+.hapla-review-panel p { margin: 6px 0 16px; font-size: 12px; color: var(--followup-muted); line-height: 1.6; }
+.hapla-review-panel label { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; font-size: 12px; }
+.hapla-review-panel :is(select,textarea) { box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; color: var(--followup-text); background: var(--followup-raised); border: 1px solid var(--followup-line); border-radius: 8px; }
+.hapla-review-panel textarea { resize: vertical; }
+.hapla-review-panel :is(select,textarea):focus-visible { outline: 2px solid var(--followup-accent); outline-offset: 2px; }
+.hapla-review-panel .hapla-review-submit { min-height: 44px; width: 100%; border: 1px solid var(--followup-line); border-radius: 8px; background: var(--followup-raised); color: var(--followup-text); font-weight: 500; }
+.hapla-operation-notice { margin-block: 6px; font-size: 12px; color: var(--followup-muted); }
 .hapla-followup-option { display: flex; width: 100%; align-items: center; gap: 12px; box-sizing: border-box; padding: 11px 10px; text-align: left; border: 0; border-radius: 8px; background: transparent; }
 .hapla-followup-option:hover, .hapla-followup-option:focus-visible { background: var(--followup-raised); }
 .hapla-followup-option > span { flex: 1; min-width: 0; }
@@ -140,6 +151,8 @@
 }
 
 @media (max-width: 1180px) {
+    /* Keep one floating input overlay visible without discarding side state. */
+    body:has([aria-label="会话设置面板"], [aria-label="历史问题面板"], .hapla-mobile-composer-menu) .hapla-btw-panel { visibility: hidden; }
     .hapla-btw-panel { position: absolute; z-index: 1100; top: min(8px, calc(100% - var(--btw-composer-space, 178px) - 46px)); right: 12px; bottom: var(--btw-composer-space, 178px); min-height: 46px; width: min(350px, calc(100% - 24px)); border: 1px solid var(--followup-line); border-radius: 12px; box-shadow: var(--followup-shadow); }
     .hapla-btw-panel[data-compact="true"] { top: auto; height: 46px; }
 }
@@ -190,6 +203,7 @@
 .is-composer-inline .hapla-followup-count { height: 17px; min-width: 16px; font-size: 10px; }
 .is-composer-inline .hapla-followup-mode-menu, .is-composer-inline .hapla-followup-queue { left: -40px; right: auto; width: min(340px, calc(100vw - 28px)); }
 .is-composer-inline .hapla-followup-mode-menu { width: min(300px, calc(100vw - 28px)); }
+.is-composer-inline .hapla-followup-more-menu, .is-composer-inline .hapla-review-panel { left: -40px; right: auto; width: min(340px, calc(100vw - 28px)); }
 
 /* The compact side pane spends its height on answers, with one quiet header. */
 @media (max-width: 700px), (pointer: coarse) and (max-width: 1180px) {
@@ -228,3 +242,11 @@
     .hapla-btw-header > .hapla-followup-tools { margin-left: auto; }
     .hapla-btw-panel .hapla-btw-footer { display: none; }
 }
+
+.hapla-followup-recovery-count { font-size: 11px; color: var(--followup-muted); }
+.hapla-followup-recovery { margin: 4px 12px; border-top: 1px solid var(--followup-line); }
+.hapla-followup-recovery summary { min-height: 36px; align-content: center; cursor: pointer; font-size: 12px; color: var(--followup-muted); }
+.hapla-followup-recovery summary span { margin-left: 6px; font-variant-numeric: tabular-nums; }
+.hapla-followup-recovery > p { margin: 0 0 8px; color: var(--followup-muted); font-size: 12px; line-height: 1.6; }
+.hapla-followup-recovery .hapla-followup-queue-row { padding-inline: 0; }
+@media (pointer: coarse) { .hapla-followup-recovery summary { min-height: 44px; } }

@@ -6,14 +6,14 @@ export function useCodexFollowupStyle(): CSSProperties {
     const { theme } = useUnistyles();
     return {
         ...Typography.default(),
-        '--followup-text': theme.colors.text,
-        '--followup-muted': theme.colors.textSecondary,
-        '--followup-surface': theme.colors.surface,
-        '--followup-raised': theme.colors.surfaceHigh,
-        '--followup-line': theme.colors.divider,
-        '--followup-hover': theme.colors.surfacePressed,
-        '--followup-accent': theme.colors.textLink,
-        '--followup-danger': theme.colors.textDestructive,
-        '--followup-shadow': theme.dark ? '0 12px 40px #0006' : '0 12px 40px #17212c18',
+        '--followup-text': 'var(--colors-text)',
+        '--followup-muted': 'var(--colors-text-secondary)',
+        '--followup-surface': 'var(--colors-surface)',
+        '--followup-raised': 'var(--colors-surface-high)',
+        '--followup-line': 'var(--colors-divider)',
+        '--followup-hover': 'var(--colors-surface-pressed)',
+        '--followup-accent': 'var(--colors-text-link)',
+        '--followup-danger': 'var(--colors-text-destructive)',
+        '--followup-shadow': theme.dark ? '0 4px 16px #0004' : '0 4px 16px #17212c12',
     } as CSSProperties;
 }

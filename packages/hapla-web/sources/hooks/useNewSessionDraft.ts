@@ -8,9 +8,11 @@ import {
     loadNewSessionDraft,
     saveNewSessionDraft,
     type NewSessionDraft,
+    type NewSessionAcpDraft,
     type NewSessionAgentType,
     type NewSessionSessionType,
 } from '@/sync/persistence';
+import type { AgentDefaultProfile } from '@/sync/agentDefaults';
 import type { PermissionModeKey } from '@/components/PermissionModeSelector';
 
 interface NewSessionDraftState {
@@ -24,6 +26,11 @@ interface NewSessionDraftState {
     sessionType: NewSessionSessionType;
     worktreeKey: string | null;
     environmentVariables: Record<string, string>;
+    acpDraft?: NewSessionAcpDraft;
+    agentProfiles: Partial<Record<NewSessionAgentType, AgentDefaultProfile>>;
+    rememberAgentProfile: (agent: NewSessionAgentType, profile: AgentDefaultProfile) => void;
+    clearAgentProfiles: () => void;
+    setAcpDraft: (draft: NewSessionAcpDraft | undefined) => void;
 
     setInput: (input: string) => void;
     setMachineId: (id: string | null) => void;
@@ -53,6 +60,8 @@ function persist(state: NewSessionDraftState) {
         environmentVariables: Object.fromEntries(
             Object.keys(state.environmentVariables).map((key) => [key, '']),
         ),
+        acpDraft: state.acpDraft,
+        agentProfiles: state.agentProfiles,
         updatedAt: Date.now(),
     });
 }
@@ -69,6 +78,11 @@ const initial = loadNewSessionDraft();
 
 export const useNewSessionDraft = create<NewSessionDraftState>()((set, get) => ({
     input: initial?.input ?? '',
+    acpDraft: initial?.acpDraft,
+    agentProfiles: initial?.agentProfiles ?? {},
+    rememberAgentProfile: (agent, profile) => { set({ agentProfiles: { ...get().agentProfiles, [agent]: profile } }); persist(get()); },
+    clearAgentProfiles: () => { set({ agentProfiles: {}, acpDraft: undefined }); persist(get()); },
+    setAcpDraft: (acpDraft) => { set({ acpDraft }); persist(get()); },
     selectedMachineId: initial?.selectedMachineId ?? null,
     selectedPath: initial?.selectedPath ?? null,
     agentType: initial?.agentType ?? 'codex',
@@ -83,11 +97,12 @@ export const useNewSessionDraft = create<NewSessionDraftState>()((set, get) => (
     setMachineId: (id) => { set({ selectedMachineId: id, selectedPath: null, worktreeKey: null }); persist(get()); },
     setPath: (path) => { set({ selectedPath: path, worktreeKey: null }); persist(get()); },
     setAgentType: (agent) => {
+        const profile = get().agentProfiles[agent];
         set({
             agentType: agent,
-            permissionMode: defaultPermissionModeForAgent(agent),
-            modelMode: defaultModelModeForAgent(agent),
-            effortLevel: 'default',
+            permissionMode: profile?.permission ?? defaultPermissionModeForAgent(agent),
+            modelMode: profile?.model ?? defaultModelModeForAgent(agent),
+            effortLevel: profile?.effort ?? 'default',
         });
         persist(get());
     },

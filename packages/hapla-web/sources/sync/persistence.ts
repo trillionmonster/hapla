@@ -2,6 +2,7 @@ import { MMKV } from 'react-native-mmkv';
 import { Settings, settingsDefaults, settingsParse, SettingsSchema } from './settings';
 import { LocalSettings, localSettingsDefaults, localSettingsParse } from './localSettings';
 import { Profile, profileDefaults, profileParse } from './profile';
+import type { AgentDefaultProfile } from './agentDefaults';
 import type { PermissionModeKey } from '@/components/PermissionModeSelector';
 import { CodexPreferencesSchema, type CodexPreferences } from './codexPreferences';
 
@@ -16,8 +17,10 @@ export function saveSessionCodexPreferences(preferences: Record<string, CodexPre
 const mmkv = new MMKV();
 const NEW_SESSION_DRAFT_KEY = 'new-session-draft-v1';
 
-export type NewSessionAgentType = 'claude' | 'codex';
+export type NewSessionAgentType = 'claude' | 'codex' | 'antigravity';
 export type NewSessionSessionType = 'simple' | 'worktree';
+
+export type NewSessionAcpDraft = { scope: string; values: Record<string, string | boolean>; modeId?: string };
 
 export interface NewSessionDraft {
     input: string;
@@ -30,6 +33,8 @@ export interface NewSessionDraft {
     sessionType: NewSessionSessionType;
     worktreeKey: string | null;
     environmentVariables: Record<string, string>;
+    acpDraft?: NewSessionAcpDraft;
+    agentProfiles?: Partial<Record<NewSessionAgentType, AgentDefaultProfile>>;
     updatedAt: number;
 }
 
@@ -133,7 +138,7 @@ export function loadNewSessionDraft(): NewSessionDraft | null {
         const input = typeof parsed.input === 'string' ? parsed.input : '';
         const selectedMachineId = typeof parsed.selectedMachineId === 'string' ? parsed.selectedMachineId : null;
         const selectedPath = typeof parsed.selectedPath === 'string' ? parsed.selectedPath : null;
-        const agentType: NewSessionAgentType = parsed.agentType === 'claude' ? 'claude' : 'codex';
+        const agentType: NewSessionAgentType = parsed.agentType === 'antigravity' ? 'antigravity' : parsed.agentType === 'claude' ? 'claude' : 'codex';
         const permissionMode: PermissionModeKey = typeof parsed.permissionMode === 'string'
             ? parsed.permissionMode
             : 'yolo';
@@ -146,6 +151,16 @@ export function loadNewSessionDraft(): NewSessionDraft | null {
                 .filter((key) => typeof key === 'string')
                 .map((key) => [key, '']))
             : {};
+        const acpDraft = parsed.acpDraft && typeof parsed.acpDraft.scope === 'string' && parsed.acpDraft.values && typeof parsed.acpDraft.values === 'object'
+            ? { scope: parsed.acpDraft.scope, values: Object.fromEntries(Object.entries(parsed.acpDraft.values).filter(([, value]) => typeof value === 'string' || typeof value === 'boolean')) as Record<string, string | boolean>, modeId: typeof parsed.acpDraft.modeId === 'string' ? parsed.acpDraft.modeId : undefined } : undefined;
+        const agentProfiles: Partial<Record<NewSessionAgentType, AgentDefaultProfile>> = {};
+        for (const key of ['codex', 'claude', 'antigravity'] as const) {
+            const value = parsed.agentProfiles?.[key];
+            if (value && typeof value.model === 'string' && typeof value.effort === 'string' && typeof value.permission === 'string') {
+                const preferences = CodexPreferencesSchema.safeParse(value.preferences ?? {});
+                agentProfiles[key] = { model: value.model, effort: value.effort, permission: value.permission, preferences: preferences.success ? preferences.data : undefined };
+            }
+        }
         const updatedAt = typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now();
 
         return {
@@ -159,6 +174,8 @@ export function loadNewSessionDraft(): NewSessionDraft | null {
             sessionType,
             worktreeKey,
             environmentVariables,
+            acpDraft,
+            agentProfiles,
             updatedAt,
         };
     } catch (e) {

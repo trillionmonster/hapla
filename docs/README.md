@@ -2,6 +2,9 @@
 
 ## Start here
 
+- [Three startup modes](startup-modes.md): host, isolated sandbox, multi-user, and manual/Codex-assisted deployment.
+- [Agent network and proxy](agent-network-proxy.md): separate Codex/agy domains, container proxy setup and diagnostics.
+
 - [One-command quick start](quickstart.md): guided configuration and deployment, defaults, and recovery.
 - [Environment and account isolation](environment-isolation.md): independent instances and per-user workers, with account-b/account-a examples.
 - [Project maintenance Skill](../.agents/skills/hapla-maintenance/SKILL.md): maintained instructions for future code and operations work.
@@ -26,6 +29,7 @@
 
 ## Protocol reference
 
+- [Antigravity ACP](antigravity-acp.md): provider setup, native capabilities and validation boundaries.
 - [Codex bridge coverage](codex-bridge-coverage.md): App Server requests, notifications, and fallback behavior.
 - [Codex CLI updates](codex-cli-update.md): update entry points and model discovery.
 - [Protocol journal](codex-protocol-journal.md) and [server error recovery](codex-server-error-recovery.md).
