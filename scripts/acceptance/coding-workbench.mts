@@ -80,7 +80,12 @@ try {
     await page.goto(origin + '/new');
     await click(page.getByRole('button', { name: '选择工作目录', exact: true }));
     await page.getByRole('textbox', { name: '目录路径', exact: true }).fill(root); await click(page.getByRole('button', { name: '使用此路径', exact: true }));
-    await click(page.getByRole('button', { name: /^Select worktree mode/ }));
+    const advanced = page.getByRole('button', { name: '高级选项', exact: true });
+    const worktreeMode = page.getByRole('button', { name: /^Select worktree mode/ });
+    assert.equal(await worktreeMode.count(), 0, 'Worktree options start collapsed');
+    await click(advanced);
+    await worktreeMode.waitFor();
+    await click(worktreeMode);
     await click(page.getByText('new worktree', { exact: true }));
     await page.getByRole('textbox', { name: 'Session prompt', exact: true }).fill('HAPLA_FIXTURE_READ');
     await click(page.getByRole('button', { name: 'Start session', exact: true }));
