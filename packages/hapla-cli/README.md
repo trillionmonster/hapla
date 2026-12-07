@@ -1,6 +1,6 @@
 # Hapla CLI
 
-Hapla CLI connects a local Codex or Claude Code process to the Hapla Web workspace through an encrypted session.
+Hapla CLI connects a local Codex, Claude Code, or native Antigravity ACP process to the Hapla Web workspace through an encrypted session.
 
 ## Development
 
@@ -12,11 +12,12 @@ pnpm --filter hapla build
 pnpm cli
 ```
 
-The default command launches Claude Code. Codex is explicit:
+The default command launches Claude Code. Choose another installed agent explicitly:
 
 ```bash
 hapla claude
 hapla codex
+hapla agy
 ```
 
 The machine daemon lets Web create sessions while the terminal remains on the local loopback interface:
@@ -54,6 +55,10 @@ Session-specific provider variables such as `OPENAI_BASE_URL`, `OPENAI_API_KEY`,
 
 - Node.js 22 or newer
 - pnpm 10.11.0 (the pinned workspace version)
-- An installed and authenticated `codex` or `claude` CLI
+- An installed and authenticated `codex`, `claude`, or `agy` CLI for the chosen provider
 
 See the repository [README](../../README.md) and [deployment guide](../../docs/deployment.md).
+
+For installation choose [host, sandbox, or multi-user startup](../../docs/startup-modes.md).
+See [Antigravity ACP](../../docs/antigravity-acp.md) and the separate
+[Codex/agy network and proxy guide](../../docs/agent-network-proxy.md).
